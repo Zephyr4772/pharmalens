@@ -100,3 +100,8 @@ GUEST = {"tailscale-user-login": "friend@example.com"}
 def test_exports_are_the_owners_only(client, path, params):
     assert client.get(path, params=params).status_code == 403                  # public visitor
     assert client.get(path, params=params, headers=GUEST).status_code == 403   # a tailnet guest
+
+
+def test_visitors_cannot_pin_charts(client):
+    assert client.post("/api/v1/dashboard", json={"title": "x", "params": "metric=fda.oai"}).status_code == 403
+    assert client.get("/api/v1/dashboard").json() == {"data": [], "signed_in": False}

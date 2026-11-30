@@ -96,6 +96,7 @@ TABLES = {
     "quotes":               (["nse"], ""), "quote_history": (["nse"], ""), "corp_announcements": (["nse"], ""),
     "fin_results":          (["nse"], "quarterly results filed on NSE"),
     "connector_runs":       (["drugden"], "our own job-run log"),
+    "dashboard_items":      (["drugden"], "users' pinned charts"),
     "metric_value":         (["drugden"], "counts and levels over time; the class of each metric is its sources' (metrics.licence)"),
     "history_screener":     (["nse", "drugden"], "daily screener rows (market data)"),
     "history_site_risk":    (["fda_web", "drugden", "cdsco_web"], "weekly plant risk scores"),

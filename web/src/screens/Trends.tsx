@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
-import { get, type Row } from "../lib/api";
+import { get, post, type Row } from "../lib/api";
 import { Empty, ErrorBox, Loading, Panel } from "../components/ui";
 import { Legend, TimeChart, fmtNum, type Series } from "../components/TimeChart";
 import { useMe } from "../state/me";
@@ -22,7 +22,8 @@ export function trendsHref(metric: string, scope = "market", keys: string[] = []
 
 export default function Trends() {
   const [sp, setSp] = useSearchParams();
-  const { owner } = useMe();
+  const { owner, name: who } = useMe();
+  const pin = useMutation({ mutationFn: (title: string) => post("/dashboard", { title, params: sp.toString() || `metric=${metric}` }) });
   const cat = useQuery({ queryKey: ["metric-catalog"], queryFn: () => get<{ data: Row[] }>("/metrics/catalog"), staleTime: Infinity });
   const metric = sp.get("metric") || "fda.inspections";
   const m = cat.data?.data.find((x) => x.id === metric);
@@ -103,6 +104,9 @@ export default function Trends() {
         <button className={kind === "line" ? "active" : ""} onClick={() => set({ chart: "line" })}>LINE</button>
         <button className={kind === "bar" ? "active" : ""} onClick={() => set({ chart: "bar" })}>BARS</button>
         {owner && series.length > 0 && <a className="btn-link" href={exportHref}>EXCEL ⤓</a>}
+        {(who || owner) && <button disabled={pin.isPending || pin.isSuccess} title="add this chart to your dashboard (DASH)"
+          onClick={() => pin.mutate(`${m?.label ?? metric}${scope !== "market" ? " · by " + (SCOPE_LABEL[scope] ?? scope).toLowerCase() : ""}`)}>
+          {pin.isSuccess ? "PINNED ✓" : "PIN ☆"}</button>}
       </div>
 
       {scope !== "market" && (

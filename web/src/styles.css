@@ -547,3 +547,6 @@ button.chip { background: none; cursor: pointer; font: inherit; color: var(--dim
 .book.sector { border-color: var(--amber-dim); color: var(--amber); text-transform: none; }
 .k-hist { float: right; color: var(--faint); text-decoration: none; font-size: 9px; letter-spacing: 0; } .k-hist:hover { color: var(--amber); }
 .story-growth { max-width: 1200px; margin-bottom: 14px; }
+.dash-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 10px; }
+.dash-card .panel-right button { padding: 0 5px; margin-left: 6px; }
+@media (max-width: 800px) { .dash-grid { grid-template-columns: 1fr; } }
