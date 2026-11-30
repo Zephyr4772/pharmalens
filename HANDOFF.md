@@ -164,8 +164,15 @@ sources match it; only then retire it.** It was never the backbone: catalog pric
   days, once each via `desk|sum|<sym>|<date>` state; watched get a chart + season rank, the rest one batched
   message), `weekly_digest` Saturday 10:00. The watchlist subscription no longer sends plain results/results_due
   events (re-synced at startup).
-- Briefings (`connectors/briefing.py`, 08:30 and 19:30) replace the old 2-hourly pulse; `bot/briefing.py` gathers
-  facts and the model words them (template fallback). Quiet periods send one line.
+- Briefings (`connectors/briefing.py`, 08:30 and 19:30) are stories, not headlines (2026-11-30): `bot/stories.py`
+  merges the same news from several outlets ("6 outlets"), drops news with no Indian company/medicine and no India +
+  pharma angle, collapses runs of small records (same kind and source) into one with a count and average price change,
+  turns share alerts into one move per company, puts the watchlist first, and saves stories in `bot_stories`.
+  `bot/briefing.py` shows the top 5 numbered, each with "why it matters" (model; facts fallback), a button per story,
+  and the market line. A story button opens a card (plain explanation from the story, the companies' moves and last 4
+  months of records; cached), three suggested questions (tap = Specs answers it, handled in `telegram.py` `ask:`),
+  Company / Chart / Watch, and "Less like this" (`bot_feedback`, kind and source demoted for 90 days, Undo). Quiet
+  periods send nothing.
 - Financial data: `nse_results` feed parses NSE integrated-filing pages into `fin_results` (₹ crore) and board
   meetings into `results_calendar`; events `results` (YoY change) and `results_due`. Filing topics now include
   regulatory_action / litigation / mgmt_exit / credit (one-off retag on rule change, now `nse_topics|v3`: court-convened merger meetings are no longer litigation). Trial status / phase changes

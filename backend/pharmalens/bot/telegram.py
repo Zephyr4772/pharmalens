@@ -16,7 +16,7 @@ from datetime import datetime
 
 import httpx
 
-from . import commands, llm, names, tools
+from . import briefing, commands, llm, names, tools
 
 log = logging.getLogger("drugden.bot")
 MAX_STEPS = 8
@@ -282,6 +282,16 @@ class Bot:
         try:
             if data.startswith("act:"):   # confirmation of an action the agent proposed
                 self.send(chat, self.answer(chat, "yes" if data == "act:yes" else "no"))
+                return
+            if data.startswith("ask:"):   # a suggested question under a story card: Specs answers it like a typed one
+                sid, _, n = data[4:].partition("|")
+                q = briefing.question(sid, int(n) if n.isdigit() else 0)
+                if not q:
+                    self.send(chat, "That story has expired. /brief for the latest.")
+                    return
+                self.send(chat, f"❓ *{q.split(chr(10))[0]}*")
+                self.api("sendChatAction", chat_id=chat, action="typing")
+                self.send(chat, self.answer(chat, q))
                 return
             self.api("sendChatAction", chat_id=chat, action="upload_photo" if data.startswith("chart:") else "typing")
             deliver(chat, commands.callback(data))

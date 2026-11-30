@@ -43,7 +43,7 @@ def inr(x) -> str:
 
 # ------------------------------------------------------------------ /help
 COMMANDS = [
-    ("brief", "briefing now: what happened and why it matters"),
+    ("brief", "top stories now, in plain English; tap one for the full story and questions to ask"),
     ("watch", "follow a company, molecule or brand: alerts come here"),
     ("watchlist", "what you follow, with remove buttons"),
     ("unwatch", "stop following something"),
@@ -344,8 +344,8 @@ def status(_: str = "") -> list[Reply]:
 # ------------------------------------------------------------------ /brief
 def brief(arg: str = "") -> list[Reply]:
     hours = int(arg) if arg.strip().isdigit() else 12
-    text, _ = briefing.write(briefing.label_for(), briefing.default_since(hours))
-    return [Reply(text, brief_buttons(hours))]
+    reply, _ = briefing.write(briefing.label_for(), briefing.default_since(hours))
+    return [reply or Reply(f"Quiet: nothing worth a story in the last {hours} hours.", brief_buttons(hours))]
 
 
 def brief_buttons(hours: int) -> list[list[tuple[str, str]]]:
@@ -760,3 +760,36 @@ from . import insight  # noqa: E402
 HANDLERS.update(insight.HANDLERS)
 CALLBACKS.update(insight.CALLBACKS)
 CALLBACKS["help"] = help_
+
+
+# ------------------------------------------------------------------ story cards (briefing buttons)
+def _group_name(gid: str) -> str | None:
+    r = db.cursor().execute("SELECT name FROM parents WHERE CAST(id AS VARCHAR) = ?", [gid]).fetchone()
+    return r[0] if r else None
+
+
+def _on_group(fn):
+    def run(gid: str) -> list[Reply]:
+        name = _group_name(gid)
+        return fn(name) if name else [Reply("That company is no longer tracked.")]
+    return run
+
+
+def less_cb(sid: str) -> list[Reply]:
+    from . import stories
+    s = stories.less(sid)
+    if not s:
+        return [Reply("That story has expired.")]
+    return [Reply(f"Noted: fewer **{stories.WORD.get(s['kind'], s['kind'])}** stories"
+                  + (f" from {s['source']}" if s["type"] == "records" or s.get("outlets", 0) <= 1 else "") + " for the next 90 days.",
+                  [[cb("Undo", f"more:{sid}")]])]
+
+
+def more_cb(sid: str) -> list[Reply]:
+    from . import stories
+    stories.undo_less(sid)
+    return [Reply("Undone.")]
+
+
+CALLBACKS.update({"st": lambda a: briefing.card(a), "less": less_cb, "more": more_cb, "co": _on_group(company),
+                  "cg": _on_group(chart), "w": _on_group(watch)})
