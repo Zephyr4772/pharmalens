@@ -139,7 +139,7 @@ def site(key: str):
     except Exception:  # noqa: BLE001 — compliance feed not loaded yet
         s["compliance"], s["refusals"] = [], []
     try:
-        r = db.one(cur, "SELECT asof, score, pct, tier, facts, model, (SELECT count(*) FROM site_risk) AS scored FROM site_risk WHERE site_key = ?", [key])
+        r = db.one(cur, 'SELECT scored_on AS "asof", score, pct, tier, facts, model, (SELECT count(*) FROM site_risk) AS scored FROM site_risk WHERE site_key = ?', [key])
         if r:
             from ...risk import TIERS
             r["facts"] = json.loads(r["facts"] or "{}")

@@ -9,11 +9,11 @@ from .base import Connector
 DDL = """
 CREATE TABLE IF NOT EXISTS site_risk (
     site_key    VARCHAR PRIMARY KEY,
-    asof        DATE,
+    scored_on   DATE,        -- 'asof' is reserved in DuckDB 2
     score       DOUBLE,      -- modelled chance of an OAI inspection or compliance action within 12 months
     pct         DOUBLE,      -- rank among scored plants, 0.01 = the riskiest 1%
     tier        VARCHAR,     -- high | elevated | typical
-    facts       VARCHAR,     -- the features as of asof (JSON), for the site page
+    facts       VARCHAR,     -- the features as of scored_on (JSON), for the site page
     model       VARCHAR,
     created_at  TIMESTAMP
 )
