@@ -150,9 +150,9 @@ def companies_rows() -> list[dict]:
 @router.get("/companies")
 def companies(format: str | None = None):
     rows = companies_rows()
-    if format == "csv":
+    if format in ("csv", "xlsx"):
         return csv_response([{k: v for k, v in r.items() if k != "flags"} | {"flags": " ".join(f["label"] for f in r["flags"])}
-                             for r in rows], "pharmalens-companies")
+                             for r in rows], "pharmalens-companies", format, ["quotes", "fin_results", "reg_nsq"])
     return {"data": rows, "asof": datetime.now().isoformat(timespec="seconds")}
 
 

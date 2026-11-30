@@ -172,8 +172,9 @@ export function useSort<T extends Row>(rows: T[] | undefined, initial: string, d
   return { sorted, th };
 }
 
-// CSV download link; exports are off in the public view, so visitors do not see it.
+// CSV and Excel download links, shown to the owner only.
 export function Csv({ href, label = "CSV ⤓" }: { href: string; label?: string }) {
   const me = useMe();
-  return me.loaded && !me.public ? <a href={href}>{label}</a> : null;
+  if (!me.owner) return null;   // exports are the owner's only (the server enforces it too)
+  return <span className="dl-links"><a href={href}>{label}</a><a href={href.replace("format=csv", "format=xlsx")}>XLSX ⤓</a></span>;
 }

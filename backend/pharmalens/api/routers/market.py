@@ -92,8 +92,8 @@ def spreads(min_brands: int = 5, therapeutic_class: str | None = None, limit: in
                round(k.max_unit / k.min_unit, 1) AS spread_x, k.banned_skus
         FROM combos k WHERE {' AND '.join(where)}
         ORDER BY k.product_count * ln(k.max_unit / k.min_unit) DESC LIMIT ?""", args + [limit])
-    if format == "csv":
-        return csv_response(data, "price_spreads")
+    if format in ("csv", "xlsx"):
+        return csv_response(data, "price_spreads", format, ["combos"])
     return {"data": cleanrows(data)}
 
 

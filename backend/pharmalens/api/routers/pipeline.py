@@ -49,8 +49,8 @@ def approvals(q: str | None = None, year: int | None = None, page: int = 1, limi
     w = " AND ".join(where)
     cur = db.cursor()
     sql = f"SELECT id, drug_text, indication, approved_on, molecule_ids, source_url FROM reg_approvals WHERE {w} ORDER BY approved_on DESC NULLS LAST"
-    if format == "csv":
-        return csv_response(db.rows(cur, sql, args), "cdsco_new_drug_approvals")
+    if format in ("csv", "xlsx"):
+        return csv_response(db.rows(cur, sql, args), "cdsco_new_drug_approvals", format, ["reg_approvals"])
     total = cur.execute(f"SELECT count(*) FROM reg_approvals WHERE {w}", args).fetchone()[0]
     return paged(total, page, limit, db.rows(cur, sql + " LIMIT ? OFFSET ?", args + [limit, (page - 1) * limit]))
 
@@ -77,8 +77,8 @@ def sec(q: str | None = None, division: str | None = None, outcome: str | None =
                      s.source_url, pa.name parent, pa.slug parent_slug, c.slug company_slug
               FROM sec_items s LEFT JOIN parents pa ON pa.id = s.parent_id LEFT JOIN companies c ON c.id = s.company_id
               WHERE {w} ORDER BY s.meeting_date DESC NULLS LAST, s.id"""
-    if format == "csv":
-        return csv_response(db.rows(cur, sql, args), "sec_recommendations")
+    if format in ("csv", "xlsx"):
+        return csv_response(db.rows(cur, sql, args), "sec_recommendations", format, ["sec_items"])
     total = cur.execute(f"SELECT count(*) FROM sec_items s WHERE {w}", args).fetchone()[0]
     committees = [r[0] for r in cur.execute("SELECT committee FROM sec_items GROUP BY 1 ORDER BY count(*) DESC").fetchall()]
     return paged(total, page, limit, db.rows(cur, sql + " LIMIT ? OFFSET ?", args + [limit, (page - 1) * limit]), committees=committees)
@@ -106,8 +106,8 @@ def trials(q: str | None = None, status: str | None = None, phase: str | None = 
     cur = db.cursor()
     sql = f"""SELECT t.*, pa.name parent, pa.slug parent_slug FROM trials t LEFT JOIN parents pa ON pa.id = t.parent_id
               WHERE {w} ORDER BY t.last_update DESC NULLS LAST"""
-    if format == "csv":
-        return csv_response(db.rows(cur, sql, args), "india_trials")
+    if format in ("csv", "xlsx"):
+        return csv_response(db.rows(cur, sql, args), "india_trials", format, ["trials"])
     total = cur.execute(f"SELECT count(*) FROM trials t LEFT JOIN parents pa ON pa.id = t.parent_id WHERE {w}", args).fetchone()[0]
     return paged(total, page, limit, db.rows(cur, sql + " LIMIT ? OFFSET ?", args + [limit, (page - 1) * limit]))
 
@@ -144,8 +144,8 @@ def new_brands(days: int = Query(90, le=3650), source: str | None = None, q: str
               FROM brand_first_seen f LEFT JOIN companies c ON c.id = f.company_id LEFT JOIN parents pa ON pa.id = c.parent_id
               WHERE {w} ORDER BY f.first_seen DESC, f.firm, f.brand"""
     cur = db.cursor()
-    if format == "csv":
-        return csv_response(db.rows(cur, sql + " LIMIT 100000", args), "new_brand_registrations")
+    if format in ("csv", "xlsx"):
+        return csv_response(db.rows(cur, sql + " LIMIT 100000", args), "new_brand_registrations", format, ["brand_first_seen"])
     total = cur.execute(f"SELECT count(*) FROM brand_first_seen f WHERE {w}", args).fetchone()[0]
     data = db.rows(cur, sql + " LIMIT ? OFFSET ?", args + [limit, (page - 1) * limit])
     tracking = cur.execute("SELECT source, min(first_seen) FILTER (WHERE baseline), count(*) FILTER (WHERE NOT baseline) FROM brand_first_seen GROUP BY 1").fetchall()

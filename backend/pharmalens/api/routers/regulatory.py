@@ -59,8 +59,8 @@ def nsq(q: str | None = None, category: str | None = None, month: str | None = N
                      n.lab, n.source_url, n.company_id, c.slug company_slug, pa.name parent
               FROM reg_nsq n LEFT JOIN companies c ON c.id = n.company_id LEFT JOIN parents pa ON pa.id = c.parent_id
               WHERE {w} ORDER BY n.alert_month DESC NULLS LAST, n.id DESC"""
-    if format == "csv":
-        return csv_response(db.rows(cur, sql + " LIMIT 100000", args), "nsq_batches")
+    if format in ("csv", "xlsx"):
+        return csv_response(db.rows(cur, sql + " LIMIT 100000", args), "nsq_batches", format, ["reg_nsq"])
     total = cur.execute(f"SELECT count(*) FROM reg_nsq WHERE {w}", args).fetchone()[0]
     return paged(total, page, limit, db.rows(cur, sql + " LIMIT ? OFFSET ?", args + [limit, (page - 1) * limit]))
 
@@ -80,8 +80,8 @@ def bans(q: str | None = None, status: str | None = None, page: int = 1, limit: 
                      count(DISTINCT p.company_id) AS catalog_companies
               FROM reg_banned_fdc b LEFT JOIN products p ON p.ban_id = b.id
               WHERE {w} GROUP BY ALL ORDER BY b.notified_on DESC NULLS LAST, b.id DESC"""
-    if format == "csv":
-        return csv_response(db.rows(cur, sql, args), "banned_fdcs")
+    if format in ("csv", "xlsx"):
+        return csv_response(db.rows(cur, sql, args), "banned_fdcs", format, ["reg_banned_fdc"])
     total = cur.execute(f"SELECT count(*) FROM reg_banned_fdc b WHERE {w}", args).fetchone()[0]
     return paged(total, page, limit, db.rows(cur, sql + " LIMIT ? OFFSET ?", args + [limit, (page - 1) * limit]))
 
@@ -165,8 +165,8 @@ def nppa_retail(q: str | None = None, kind: str | None = None, company_id: int |
               FROM nppa_retail_prices n LEFT JOIN companies c ON c.id = n.company_id
               WHERE {w} ORDER BY n.notified_on DESC, try_cast(n.sl_no AS INT), n.marketer"""
     cur = db.cursor()
-    if format == "csv":
-        return csv_response(db.rows(cur, sql + " LIMIT 100000", args), "nppa_retail_prices")
+    if format in ("csv", "xlsx"):
+        return csv_response(db.rows(cur, sql + " LIMIT 100000", args), "nppa_retail_prices", format, ["nppa_retail_prices"])
     total = cur.execute(f"SELECT count(*) FROM nppa_retail_prices n WHERE {w}", args).fetchone()[0]
     data = db.rows(cur, sql + " LIMIT ? OFFSET ?", args + [limit, (page - 1) * limit])
     kinds = db.rows(cur, "SELECT kind, count(*) n FROM nppa_retail_prices GROUP BY 1 ORDER BY 2 DESC")

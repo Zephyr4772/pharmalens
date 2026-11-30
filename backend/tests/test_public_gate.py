@@ -86,3 +86,17 @@ def test_rate_limit_is_per_address(client):
     assert codes == [200] * 5 + [429]
     assert client.get("/api/v1/me", headers=b).status_code == 200
     assert client.get("/api/v1/me", headers={**a, **OWNER}).status_code == 200   # the owner is never limited
+
+
+GUEST = {"tailscale-user-login": "friend@example.com"}
+
+
+@pytest.mark.parametrize("path,params", [
+    ("/api/v1/invest/companies", {"format": "csv"}),
+    ("/api/v1/invest/companies", {"format": "xlsx"}),
+    ("/api/v1/export/xlsx", {"metric": "fda.inspections"}),
+    ("/api/v1/books", {}),
+])
+def test_exports_are_the_owners_only(client, path, params):
+    assert client.get(path, params=params).status_code == 403                  # public visitor
+    assert client.get(path, params=params, headers=GUEST).status_code == 403   # a tailnet guest

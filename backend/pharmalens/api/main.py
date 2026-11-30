@@ -18,7 +18,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 
 from .. import db, scheduler
 from ..config import WEB_DIST
-from .routers import alerts, catalog, invest, live, makers, market, pipeline, regulatory, shelf, sites, watchlist
+from .routers import alerts, catalog, invest, live, makers, market, metrics, pipeline, regulatory, shelf, sites, watchlist
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 
@@ -52,7 +52,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http
 # unless PHARMALENS_REQUIRE_OWNER=1 (the server), where a missing list locks the owner-only endpoints for everyone.
 OWNERS = {o.strip().lower() for o in os.getenv("PHARMALENS_OWNERS", "").split(",") if o.strip()}
 REQUIRE_OWNER = os.getenv("PHARMALENS_REQUIRE_OWNER") == "1"
-OWNER_ONLY = ("/api/v1/admin/", "/api/v1/alerts/")
+OWNER_ONLY = ("/api/v1/admin/", "/api/v1/alerts/", "/api/v1/export/", "/api/v1/books")
 
 
 def is_owner(request: Request) -> bool:
@@ -63,7 +63,9 @@ def is_owner(request: Request) -> bool:
 
 @app.middleware("http")
 async def owner_gate(request: Request, call_next):
-    if request.url.path.startswith(OWNER_ONLY) and not is_owner(request):
+    # exports (CSV and Excel downloads, the export endpoints, the monthly books) are the owner's only
+    exporting = request.query_params.get("format") in ("csv", "xlsx")
+    if (request.url.path.startswith(OWNER_ONLY) or exporting) and not is_owner(request):
         return JSONResponse(status_code=403, content={"detail": "owner only"})
     return await call_next(request)
 
@@ -129,7 +131,7 @@ def db_unavailable(request: Request, exc: db.DatabaseUnavailable):
     return JSONResponse(status_code=503, content={"detail": str(exc)})
 
 
-for r in (catalog, market, regulatory, pipeline, live, shelf, alerts, watchlist, invest, makers, sites):
+for r in (catalog, market, regulatory, pipeline, live, shelf, alerts, watchlist, invest, makers, sites, metrics):
     app.include_router(r.router, prefix="/api/v1")
 
 

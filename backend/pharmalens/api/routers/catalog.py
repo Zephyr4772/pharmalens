@@ -164,9 +164,9 @@ def products(
     w = " AND ".join(where)
     cur = db.cursor()
     order = SORTS.get(sort, SORTS["reach"])
-    if format == "csv":
+    if format in ("csv", "xlsx"):
         data = db.rows(cur, f"SELECT {PRODUCT_COLS} {PRODUCT_FROM} WHERE {w} ORDER BY {order} LIMIT 50000", args)
-        return csv_response(data, "products")
+        return csv_response(data, "products", format, ["products"])
     total = cur.execute(f"SELECT count(*) {PRODUCT_FROM} WHERE {w}", args).fetchone()[0]
     data = db.rows(cur, f"SELECT {PRODUCT_COLS} {PRODUCT_FROM} WHERE {w} ORDER BY {order} LIMIT ? OFFSET ?",
                    args + [limit, (page - 1) * limit])

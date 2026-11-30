@@ -4,7 +4,7 @@ import math
 from datetime import date, datetime
 from decimal import Decimal
 
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 
 
 def clean(v):
@@ -24,7 +24,12 @@ def paged(total: int, page: int, limit: int, data: list[dict], **extra) -> dict:
             "data": cleanrows(data), **extra}
 
 
-def csv_response(rows: list[dict], filename: str) -> StreamingResponse:
+def csv_response(rows: list[dict], filename: str, fmt: str = "csv", tables: list[str] | None = None):
+    """A table download: CSV, or an Excel workbook with a cover sheet (owner only; see api/main.py owner_gate)."""
+    if fmt == "xlsx":
+        from ..metrics.excel import table_workbook
+        return Response(table_workbook(rows, filename, tables), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        headers={"Content-Disposition": f'attachment; filename="{filename}.xlsx"'})
     buf = io.StringIO()
     if rows:
         w = csv.DictWriter(buf, fieldnames=list(rows[0].keys()))

@@ -529,3 +529,15 @@ button.chip { background: none; cursor: pointer; font: inherit; color: var(--dim
 @media (prefers-reduced-motion: reduce) { .story { scroll-behavior: auto; } .story .story-sec .story-copy, .story .story-sec .story-body { transition: none; opacity: 1 !important; transform: none !important; } }
 .net-banner { background: #2a1a05; border-bottom: 1px solid var(--amber-dim); color: var(--warn); font-size: 11px; padding: 4px 12px; text-align: center; }
 .net-banner button { margin-left: 6px; }
+
+/* ---------- time charts and TRENDS ---------- */
+.timechart svg { display: block; font-family: var(--mono); }
+.tc-tip { position: absolute; top: 8px; background: var(--panel-head); border: 1px solid var(--line-2); padding: 6px 8px; font-size: 11px; pointer-events: none; min-width: 160px; z-index: 3; }
+.tc-tip b { color: var(--amber); display: block; margin-bottom: 2px; }
+.tc-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11px; color: var(--dim); margin-top: 4px; }
+.trends-bar select, .trends-bar input[type=date] { background: var(--panel-2); color: var(--text); border: 1px solid var(--line-2); padding: 3px 4px; font-family: var(--mono); font-size: 11px; }
+.trends-bar select:first-of-type { max-width: 340px; }
+.btn-link { border: 1px solid var(--amber-dim); color: var(--amber); padding: 3px 8px; text-decoration: none; font-size: 11px; }
+.tl-kinds { display: flex; flex-wrap: wrap; gap: 4px; }
+.tl-kinds button { font-size: 10px; padding: 1px 5px; }
+.dl-links { display: inline-flex; gap: 10px; }
