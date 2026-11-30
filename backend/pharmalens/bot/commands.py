@@ -51,7 +51,16 @@ COMMANDS = [
     ("company", "company snapshot: quality, US FDA, news, share price"),
     ("fin", "financials: quarterly results, margins, valuation, next results date"),
     ("sanity", "due-diligence scorecard: quality, regulators, legal, management, financials"),
-    ("compare", "compare companies side by side: /compare sun vs drl"),
+    ("vs", "peers side by side on 25 indicators: /vs sun vs drl vs cipla"),
+    ("supplier", "supplier check on a manufacturer: quality, debarments, US FDA, import alerts"),
+    ("trend", "any metric over time as a chart: /trend oai rate for sun 10y"),
+    ("metrics", "the 60+ metrics you can chart, by area"),
+    ("changes", "what moved in the last 7/30/90 days, for India or a company"),
+    ("cliff", "US patent cliff: originator drugs going generic, and which Indian groups are ready"),
+    ("report", "an Excel report for India, a company or a molecule"),
+    ("books", "the monthly Excel books (sector, or /books <company>)"),
+    ("alerts", "your metric alerts, with remove buttons"),
+    ("dash", "your pinned charts"),
     ("leaders", "who leads each therapy area, and who is launching most"),
     ("results", "results calendar and latest reported quarters"),
     ("preview", "results-day preview: the bar a company has to clear"),
@@ -64,12 +73,28 @@ COMMANDS = [
 ]
 
 
-def help_(_: str = "") -> list[Reply]:
-    lines = ["**Specs.** I run the pipes. Commands, or just ask me anything:"]
-    lines += [f"/{c}: {d}" for c, d in COMMANDS]
-    lines.append("\nExamples: `/check dolo 650` · `/company cipla` · `/chart sunpharma` · `/chart nsq` · "
-                 "`/fin drl` · `/sanity alkem` · `/compare sun vs cipla` · `/export top 50 companies by NSQ batches in 2026`")
-    return [Reply("\n".join(lines), [[cb("Brief me", "brief"), cb("Feeds", "feeds"), link("Terminal", "/")]])]
+MENU = [
+    ("Daily", ["brief", "digest", "changes", "watch", "watchlist", "unwatch", "alerts", "dash"]),
+    ("Companies", ["company", "fin", "sanity", "vs", "supplier", "results", "preview", "leaders"]),
+    ("Trends and data", ["trend", "metrics", "chart", "cliff", "report", "books", "export"]),
+    ("Medicines", ["check"]),
+    ("System", ["feeds", "status", "reset"]),
+]
+
+
+def help_(arg: str = "") -> list[Reply]:
+    desc = dict(COMMANDS)
+    section = next((s for s, _ in MENU if arg and s.lower().startswith(arg.lower().strip())), None)
+    if section:
+        lines = [f"**{section}**"] + [f"/{c}: {desc[c]}" for c in dict(MENU)[section] if c in desc]
+    else:
+        lines = ["**Specs.** I run the pipes. Commands below, or just ask me anything in plain words."]
+        for s, cmds in MENU:
+            lines.append(f"\n__{s}__\n" + "\n".join(f"/{c}: {desc[c]}" for c in cmds if c in desc))
+        lines.append("\nTry: `/trend oai rate for sun 10y` · `/vs sun vs cipla vs lupin` · `/supplier macleods` · "
+                     "`/changes 30d` · `/cliff 5` · `/report alkem` · `/check dolo 650`")
+    return [Reply("\n".join(lines), [[cb("Brief me", "brief"), cb("What changed", "ch:30d"), cb("My dashboard", "dash")],
+                                     [cb("Metrics", "mx:"), cb("Patent cliff", "cl:5"), link("Terminal", "/")]])]
 
 
 # ------------------------------------------------------------------ /check
@@ -727,3 +752,11 @@ def callback(data: str) -> list[Reply]:
     action, _, arg = data.partition(":")
     fn = CALLBACKS.get(action)
     return fn(arg) if fn else [Reply("That button has expired.")]
+
+
+# the metrics-layer commands live in insight.py (it imports from here, so it is wired in last)
+from . import insight  # noqa: E402
+
+HANDLERS.update(insight.HANDLERS)
+CALLBACKS.update(insight.CALLBACKS)
+CALLBACKS["help"] = help_

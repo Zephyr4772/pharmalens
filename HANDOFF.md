@@ -147,8 +147,17 @@ sources match it; only then retire it.** It was never the backbone: catalog pric
 - Name understanding: `bot/names.py` builds `data/name_index.json` (groups, companies, molecules, indices with short
   forms, tickers, nicknames, initials; fuzzy via rapidfuzz). Rebuilt daily by the `name_index` feed. Each message's
   names are resolved and appended for the agent; `resolve_names` tool for the rest; commands use `_find_group`.
-- Commands: /brief /check /company /fin /sanity /compare /leaders /results /preview /digest /watch /unwatch
-  /watchlist /chart /export /feeds /status.
+- Commands: /brief /check /company /fin /sanity /leaders /results /preview /digest /watch /unwatch
+  /watchlist /chart /export /feeds /status. /help is a grouped menu (Daily, Companies, Trends and data, Medicines, System).
+- Metrics-layer commands (2026-11-30, `bot/insight.py`, wired in at the end of `commands.py`): /trend <metric> for
+  <name> [1y|5y|10y|all] (chart image; period buttons; "alert if +50%" / "alert if > x" create metric rules; Pin adds
+  to the owner's dashboard; Excel), /metrics, /vs (25-indicator peer table; /compare now goes here), /cliff, /supplier
+  (diligence scorecard, makers with plants first), /changes [group] [7d|30d|90d|1y], /report <name> (Excel book now),
+  /books [group], /alerts (with remove buttons), /dash (pinned charts as images). Button data is capped at 64 bytes,
+  so a selection is kept under a short in-memory token (last 2,000); after a restart old buttons say "expired".
+  Metric words: `SYNONYMS` first, then rapidfuzz over labels. Excel files go out as real .xlsx.
+- Agent tools added for free-text questions: list_metrics, metric_series, compare_groups, patent_cliff,
+  supplier_check, what_changed (`bot/tools.py`); the system prompt points trend/peer/change/supplier questions at them.
 - Results desk (`bot/desk.py`, feeds in `connectors/results_desk.py`): `results_preview` 07:45 (watched groups
   reporting today get a preview: last quarter, the year-ago quarter to beat, margin trend, stock, flags; others in
   one line), `results_summary` every 2h at :35 after `nse_results` (newest quarter per company, filed in the last 3

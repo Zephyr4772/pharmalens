@@ -20,6 +20,7 @@ from . import commands, llm, names, tools
 
 log = logging.getLogger("drugden.bot")
 MAX_STEPS = 8
+XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 HISTORY_TURNS = 24
 
 SYSTEM = """You are Specs, DrugDen's operator, talking to the owner on Telegram.
@@ -70,10 +71,17 @@ Where answers come from:
   ids appended; use them. For any other name, call resolve_names before querying. Groups (parents) roll up all of a
   company's entities; prefer them for "how is X doing" questions.
 - Actions (running a feed) need confirmation: call the tool; the owner is then asked to confirm.
-- The owner also has commands with buttons: /brief, /check <medicine>, /company <name>, /fin <company>,
-  /sanity <company>, /compare a vs b, /leaders [therapy], /results, /preview [company], /digest, /chart <stock|company|brand|nsq>,
-  /export <question> (CSV file), /feeds, /status. When a chart or a file would answer better than text, say which
-  command to tap.
+- Trends and the metrics layer: ~60 metrics are recorded daily for India, each group, company, plant and molecule
+  (list_metrics). For "how has X moved / trended" use metric_series; for "X vs Y" use compare_groups; for "what
+  changed" use what_changed; for "is this manufacturer safe to buy from" use supplier_check; for US patent expiries
+  and Indian generic opportunities use patent_cliff. Quote their source and data-through date.
+- The owner also has commands with buttons: /brief, /digest, /changes [company] [7d|30d|90d|1y], /trend <metric> for
+  <name> [1y|5y|10y|all] (chart image with alert, pin and Excel buttons), /metrics, /vs a vs b, /supplier <maker>,
+  /cliff [years], /report <name> (Excel file), /books [company] (monthly Excel books), /alerts, /dash (pinned charts),
+  /check <medicine>, /company <name>, /fin <company>, /sanity <company>, /leaders [therapy], /results,
+  /preview [company], /chart <stock|company|brand|nsq>, /export <question> (CSV file), /watch, /feeds, /status.
+  When a chart or a file would answer better than text, end with the exact command to tap (e.g. `/trend oai rate for sun 10y`).
+  Metric alerts are set from a /trend chart's buttons; mention that when the owner wants to be told about a change.
 - Keep answers short; this is a phone screen. Light formatting only: **bold** for a heading or key number, "- " bullets
   for lists, `backticks` for ids or table names. Never use tables (they render as junk) or # headings.
 - Today is {today}. Times are IST.
@@ -167,7 +175,8 @@ def deliver(chat: str, replies: list) -> None:
         if r.document:
             name, body = r.document
             cap = to_html(r.text[:900]) if r.text else None
-            res = _api("sendDocument", files={"document": (name, body, "text/csv")}, chat_id=chat, caption=cap,
+            mime = XLSX_MIME if name.endswith(".xlsx") else "text/csv"
+            res = _api("sendDocument", files={"document": (name, body, mime)}, chat_id=chat, caption=cap,
                        parse_mode="HTML" if cap else None, reply_markup=markup)
             if res.get("ok"):
                 continue

@@ -131,3 +131,35 @@ def fin_quarters(symbol: str, label: str, n: int = 8) -> bytes | None:
     ax2.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:.0f}%"))
     fig.subplots_adjust(right=0.92)   # room for the margin axis on the right
     return _png(fig)
+
+
+PALETTE = [AMBER, "#4db8ff", GREEN, "#ff6b9a", "#b48cff", "#ff8a3d"]
+
+
+def series(title: str, subtitle: str, lines: list[tuple[str, list]], unit: str = "", bars: bool = False) -> bytes | None:
+    """Any metric over time: lines = [(label, [(date, value), ...]), ...]. Bars for a single flow, lines otherwise."""
+    lines = [(lab, [(d, v) for d, v in pts if v is not None]) for lab, pts in lines]
+    lines = [(lab, pts) for lab, pts in lines if pts]
+    if not lines:
+        return None
+    fig, ax = _fig(title, subtitle)
+    if bars and len(lines) == 1:
+        lab, pts = lines[0]
+        xs = [d for d, _ in pts]
+        width = max(1, (xs[-1] - xs[0]).days / max(1, len(xs)) * 0.7) if len(xs) > 1 else 20
+        ax.bar(xs, [v for _, v in pts], width=width, color=AMBER, alpha=0.9)
+    else:
+        for i, (lab, pts) in enumerate(lines):
+            ax.plot([d for d, _ in pts], [v for _, v in pts], color=PALETTE[i % len(PALETTE)], linewidth=1.8, label=lab,
+                    marker="o" if len(pts) < 30 else None, markersize=3)
+        if len(lines) > 1:
+            leg = ax.legend(loc="upper left", fontsize=7, frameon=False)
+            for t in leg.get_texts():
+                t.set_color(FG)
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y" if (lines[0][1][-1][0] - lines[0][1][0][0]).days > 1500 else "%b %y"))
+    ax.set_axisbelow(True)
+    counts = bars and all(float(v).is_integer() for _, pts in lines for _, v in pts)
+    ax.yaxis.set_major_locator(MaxNLocator(6, integer=counts))
+    if unit:
+        ax.set_ylabel(unit, color=DIM, fontsize=8)
+    return _png(fig)

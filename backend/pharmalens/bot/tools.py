@@ -187,6 +187,102 @@ def resolve_names(text: str) -> dict:
                               for e in found]})
 
 
+# ---- the metrics layer (same numbers as TRENDS, VS, CHANGES, CLIFF and the supplier check in the terminal)
+def list_metrics(area: str = "") -> dict:
+    """Every metric that can be charted over time, with its unit and the breakdowns it has."""
+    from .. import metrics
+    cat = [m for m in metrics.catalogue() if not area or area.lower() in m["area"].lower()]
+    return _json({"metrics": [{"id": m["id"], "label": m["label"], "area": m["area"], "unit": m["unit"], "by": m["scopes"]} for m in cat]})
+
+
+def metric_series(metric: str, entity: str = "", years: int = 5, rollup: str = "") -> dict:
+    """One metric over time for India or a group / company / molecule, with its sources and freshness."""
+    from datetime import date
+    from .. import metrics
+    from .insight import resolve_entity, resolve_metric
+    m = resolve_metric(metric)
+    if not m:
+        return {"error": f"no metric like '{metric}'; call list_metrics"}
+    ent = resolve_entity(entity) if entity else ("market", "IN", "India")
+    if not ent:
+        return {"error": f"could not place '{entity}'"}
+    scope, key, label = ent
+    if scope not in m["scopes"]:
+        return {"error": f"{m['id']} has no {scope} breakdown; it has {m['scopes']}"}
+    years = max(1, min(int(years or 5), 20))
+    rollup = rollup or ("month" if years <= 2 else "quarter" if years <= 6 else "year")
+    cur = db.cursor()
+    df = metrics.series(cur, m["id"], scope, [key], date(date.today().year - years, 1, 1), None, rollup)
+    pts = [[str(b)[:10], None if v != v else round(float(v), 4)] for b, v in zip(df["bucket"], df["value"])] if len(df) else []
+    return _json({"metric": m["id"], "label": m["label"], "unit": m["unit"], "for": label, "rollup": rollup, "points": pts[-60:],
+                  "provenance": metrics.provenance(cur, m["id"]), "note": m.get("note")})
+
+
+def compare_groups(names: str) -> dict:
+    """Corporate groups side by side on 25 indicators (market, quality, US FDA, pipeline, news)."""
+    import re
+    from ..metrics import peers
+    from .commands import _find_group
+    parts = [p for p in re.split(r"\s+(?:vs\.?|versus|and)\s+|\s*,\s*", names.strip(), flags=re.I) if p.strip()]
+    keys, missing = [], []
+    for p in parts[:6]:
+        g = _find_group(p)
+        if g:
+            keys.append(str(g["id"]))
+        else:
+            missing.append(p)
+    if missing:
+        return {"error": f"could not place {missing}"}
+    out = peers.compare(db.cursor(), keys or peers.default_groups(db.cursor()))
+    return _json({"groups": out["groups"], "asof": out["asof"],
+                  "rows": [{"indicator": r["label"], "unit": r["unit"], "values": r["values"], "best": r["best"], "worst": r["worst"]}
+                           for r in out["rows"]]})
+
+
+def patent_cliff(years: int = 5, only_with_indian: bool = True) -> dict:
+    """US originator products whose last listed patent expires within N years, with Indian ANDA holders."""
+    from ..cliff import cliff
+    df = cliff(db.cursor(), max(1, min(int(years or 5), 15)), only_with_indian=bool(only_with_indian))
+    cols = ["cliff", "ingredients", "brands", "originators", "indian_groups", "indian_holders", "india_skus"]
+    return _json({"products": len(df), "first_40": df[cols].head(40).to_dict("records"),
+                  "caveat": "last listed patent only; exclusivities and litigation can move real generic entry"})
+
+
+def supplier_check(name: str) -> dict:
+    """Supplier due diligence on a manufacturer: Indian quality failures, debarments, US FDA inspections, warning letters,
+    import refusals and alerts, plant risk score; each red/amber/green with evidence."""
+    from ..diligence import check
+    from .insight import _find_makers
+    found = _find_makers(name)
+    if not found:
+        return {"error": f"no manufacturer matches '{name}'"}
+    out = check(db.cursor(), found[0]["maker_key"])
+    out["other_matches"] = [f["name"] for f in found[1:]]
+    return _json(out)
+
+
+def what_changed(entity: str = "", days: int = 30) -> dict:
+    """Every metric for India or a group over the last N days against the N days before, biggest moves first, plus the
+    high-severity dated records in the period."""
+    from datetime import date, timedelta
+    from .. import metrics
+    from ..metrics import timeline
+    from .commands import _find_group
+    g = _find_group(entity) if entity else None
+    if entity and not g:
+        return {"error": f"could not place '{entity}'"}
+    scope, key = ("group", str(g["id"])) if g else ("market", "IN")
+    days = max(1, min(int(days or 30), 730))
+    end = date.today()
+    start = end - timedelta(days=days - 1)
+    cur = db.cursor()
+    rows = [r for r in metrics.compare(cur, scope, key, start, end) if r["pct"] is not None][:20]
+    ev = timeline.events(cur, scope, key if g else None, start, end, None, 300)
+    high = ev[ev["severity"] == "high"].head(15)[["d", "kind", "title", "detail"]].to_dict("records") if len(ev) else []
+    return _json({"for": g["name"] if g else "India", "from": start, "to": end, "moves": rows, "records_in_period": len(ev),
+                  "high_severity": high})
+
+
 # ---- actions (confirmation required)
 def run_feed(name: str) -> dict:
     from ..connectors import REGISTRY
@@ -251,6 +347,32 @@ TOOLS = [
                     "nicknames, typos: 'sun', 'drl', 'glenmrk', 'cadila') to canonical names and database ids. Use it "
                     "before querying whenever a name is not already resolved in the message context.",
      "parameters": {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]}},
+    {"name": "list_metrics", "fn": list_metrics,
+     "description": "The ~60 metrics tracked daily that can be charted over time (quality, US FDA, approvals, prices, market, "
+                    "results, news, plant risk, market share...), with units and breakdowns. Optional area filter.",
+     "parameters": {"type": "object", "properties": {"area": {"type": "string"}}}},
+    {"name": "metric_series", "fn": metric_series,
+     "description": "A metric over time ('how has X trended', 'OAI rate for sun over 10 years') for India or a group, company "
+                    "or molecule. metric = id or words ('oai rate', 'nsq', 'warning letters', 'market cap'); entity optional; "
+                    "years back (default 5). Returns points, sources and the data-through date. Prefer it to raw SQL for trends.",
+     "parameters": {"type": "object", "properties": {"metric": {"type": "string"}, "entity": {"type": "string"},
+                                                     "years": {"type": "integer"},
+                                                     "rollup": {"type": "string", "enum": ["month", "quarter", "year"]}},
+                    "required": ["metric"]}},
+    {"name": "compare_groups", "fn": compare_groups,
+     "description": "Peer comparison of corporate groups on 25 indicators with best and worst marked: 'sun vs cipla vs lupin'.",
+     "parameters": {"type": "object", "properties": {"names": {"type": "string"}}, "required": ["names"]}},
+    {"name": "patent_cliff", "fn": patent_cliff,
+     "description": "US patent cliff: originator drugs whose last Orange Book patent expires within N years, and which Indian "
+                    "groups already hold US generic approvals for them.",
+     "parameters": {"type": "object", "properties": {"years": {"type": "integer"}, "only_with_indian": {"type": "boolean"}}}},
+    {"name": "supplier_check", "fn": supplier_check,
+     "description": "Due diligence on a manufacturer (a supplier or contract maker) by name: red/amber/green checks with evidence.",
+     "parameters": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}},
+    {"name": "what_changed", "fn": what_changed,
+     "description": "What moved for India or a group in the last N days (default 30) against the period before, and the "
+                    "high-severity records in that time. Use for 'what changed', 'anything new on X this month'.",
+     "parameters": {"type": "object", "properties": {"entity": {"type": "string"}, "days": {"type": "integer"}}}},
     {"name": "run_feed", "fn": run_feed,
      "description": "Request running a data feed immediately (asks the owner to confirm first). Use the feed name from feed_status.",
      "parameters": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}},
