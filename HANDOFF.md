@@ -192,3 +192,25 @@ sources match it; only then retire it.** It was never the backbone: catalog pric
   - Schedule it monthly with:
     `(crontab -l; echo "30 3 1 * * /srv/bin/compact.sh >> /srv/backups/compact.log 2>&1") | crontab -`
   - Build cache and the October pre-rebuild copy were removed; disk went from 47 GB to 29 GB used.
+
+## 2026-11-30: history, metrics over time, TRENDS, Excel books
+- **Metrics** (`pharmalens/metrics/`, plan in `docs/plan-history-metrics.md`):
+  - 48 definitions in `defs.py`, plus 4 ratios and 11 screener values, stored in `metric_value`.
+  - Event metrics are recomputed nightly from the dated tables; snapshots append each day.
+  - The job `metrics_daily` (06:30) also writes `history_screener`, `history_site_risk`, `history_segment_share` and
+    `catalog_changes`. First live run: 707k values in 15 s.
+  - **To add a metric:** add a `Metric(...)` to `defs.py`; its breakdowns come from the column aliases (grp, co,
+    site, mols, cat, st, seg). `tests/test_metrics.py` runs it against `tests/fixtures/live_schema.sql`; regenerate
+    that fixture with `tests/make_schema_fixture.py` after schema changes.
+- **Screens:**
+  - TRENDS (`/trends`, key T): any metric, any breakdown, compare up to 5, with timeline markers.
+  - CHANGES (`/changes`, key C): this period against the one before.
+  - BOOKS (`/books`, key B, owner only).
+  - KPI tiles on group, molecule and site pages link to their history.
+- **Excel, owner only:**
+  - `/api/v1/export/xlsx` for TRENDS selections, plus `format=xlsx` on every table that had CSV.
+  - Books are built on the 1st at 07:30 into `data/books/YYYY-MM/`: a sector book and 86 group books, about 50 s on
+    the server, with a Telegram note.
+  - The owner gate refuses all exports (CSV included) to public visitors and tailnet guests.
+- **Local development** now uses DuckDB 2.0.1, as on the server. `pharmalens-test` in `.claude/launch.json` serves a
+  database copy at `D:/pharmacopy/tmp/live/live.duckdb`.

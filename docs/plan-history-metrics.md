@@ -1,6 +1,6 @@
 # Plan: history, metrics over time, charts and Excel books
 
-Status: plan only (2026-11-30). Nothing built yet.
+Status: built and live (2026-11-30). Steps 0-6 are done; see HANDOFF.md for where each piece lives.
 
 ## Goal
 Every number PharmaLens shows has a past, can be charted over any period, at market, company, molecule, state or
