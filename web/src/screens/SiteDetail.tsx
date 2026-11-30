@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router-dom";
 import { day, get, num, type Row } from "../lib/api";
-import { Empty, ErrorBox, Kpi, Loading, Panel, Tabs } from "../components/ui";
+import { Empty, ErrorBox, Kpi, Loading, Panel, Tabs, ReportLink } from "../components/ui";
 import { Inferred, Plants, useShowInferred } from "../components/Linked";
 import { trendsHref } from "./Trends";
 
@@ -48,6 +48,7 @@ export default function SiteDetail() {
         {s.state && <span className="muted">{s.state}</span>}
         {s.units && <span className="faint">{s.units}</span>}
         <Link to={`/mk/${encodeURIComponent(s.maker_key)}`}>firm profile ›</Link>
+        <ReportLink scope="site" k={key} />
         {s.company && <span>company <Link to={`/co/${s.company_slug}`}>{s.company}</Link></span>}
         {s.parent && <span>group <Link to={`/g/${s.parent_slug}`}>{s.parent}</Link></span>}
       </div>

@@ -4,7 +4,7 @@ import { trendsHref } from "./Trends";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { crore, day, get, num, pct, signed, type Row } from "../lib/api";
 import { Dossier } from "../components/Dossier";
-import { Empty, ErrorBox, EventRow, Kpi, LineChart, Loading, Panel, Star, Tabs } from "../components/ui";
+import { Empty, ErrorBox, EventRow, Kpi, LineChart, Loading, Panel, Star, Tabs, ReportLink } from "../components/ui";
 import { Outcome } from "./Pipeline";
 import { Flags } from "./Companies";
 import { Plants, SkuNsq } from "../components/Linked";
@@ -34,6 +34,7 @@ export default function GroupDetail() {
     <div className="stack">
       <div className="detail-head">
         <Star k={`g:${d.slug}`} label={d.name} href={`/g/${d.slug}`} />
+        <ReportLink scope="group" k={d.id} />
         <span className="detail-title">{d.name}</span>
         {d.ticker && <span className="badge b-flag">NSE: {d.ticker}</span>}
         <span className="muted">{d.hq}</span>

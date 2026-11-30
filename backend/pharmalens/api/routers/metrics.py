@@ -1,4 +1,5 @@
 """Metrics over time, the timeline, catalog changes, and the owner's Excel exports and monthly books."""
+import re
 from datetime import date
 
 from fastapi import APIRouter, HTTPException, Query
@@ -130,3 +131,18 @@ def book(month: str, name: str):
     if not path.is_file():
         raise HTTPException(404, "no such book")
     return FileResponse(path, media_type=XLSX, filename=f"pharmalens-{month}-{name}")
+
+
+@router.get("/export/report")
+def report(scope: str, key: str, month: str | None = None):
+    """A book for any molecule, plant, company or group, on demand: the summary for `month` (default this month so
+    far), five years by area, the timeline and definitions. Owner only (api/main.py)."""
+    from ...metrics.books import build
+    if scope not in ("group", "company", "molecule", "site", "market"):
+        raise HTTPException(400, "scope must be market, group, company, molecule or site")
+    m = _d(f"{month}-01") if month else date.today().replace(day=1)
+    cur = db.cursor()
+    name = metrics.labels(cur, scope, [key]).get(key, key) if scope != "market" else "India"
+    body = build(cur, m, scope, key, f"{name}: report")
+    safe = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:60] or "report"
+    return Response(body, media_type=XLSX, headers={"Content-Disposition": f'attachment; filename="pharmalens-{scope}-{safe}-{date.today()}.xlsx"'})

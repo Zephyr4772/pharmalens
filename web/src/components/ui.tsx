@@ -179,3 +179,10 @@ export function Csv({ href, label = "CSV ⤓" }: { href: string; label?: string 
   if (!me.owner) return null;   // exports are the owner's only (the server enforces it too)
   return <span className="dl-links"><a href={href}>{label}</a><a href={href.replace("format=csv", "format=xlsx")}>XLSX ⤓</a></span>;
 }
+
+// An Excel report for one molecule, plant, company or group (owner only): summary, five years by area, timeline.
+export function ReportLink({ scope, k }: { scope: string; k: string | number }) {
+  const me = useMe();
+  if (!me.owner) return null;
+  return <a className="btn-link" href={`/api/v1/export/report?scope=${scope}&key=${encodeURIComponent(String(k))}`} title="Excel report: summary, five years by area, timeline">REPORT ⤓</a>;
+}

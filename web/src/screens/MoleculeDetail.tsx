@@ -4,7 +4,7 @@ import { trendsHref } from "./Trends";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { day, get, inr, num, type Row } from "../lib/api";
 import { ShareTable } from "../components/Share";
-import { ErrorBox, Kpi, Loading, Pager, Panel, Star } from "../components/ui";
+import { ErrorBox, Kpi, Loading, Pager, Panel, Star, ReportLink } from "../components/ui";
 import { ProductTable } from "./Screener";
 import { Outcome } from "./Pipeline";
 import { CeilingHistory, Debarments, GlobalRegs, Pharmacology, Procurement, PvpiAlerts } from "../components/Depth";
@@ -24,6 +24,7 @@ export default function MoleculeDetail() {
     <div className="stack">
       <div className="detail-head">
         <Star k={`m:${d.id}`} label={d.name} href={`/m/${d.id}`} />
+        <ReportLink scope="molecule" k={d.id} />
         <span className="detail-title">{d.name}</span>
         <span className="muted">{d.therapeutic_class}</span>
         <span className="muted">{d.action_class}</span>
