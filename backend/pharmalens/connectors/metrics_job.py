@@ -16,8 +16,11 @@ class MetricsDaily(Connector):
         metrics.ensure()          # the screener snapshot writes metric_value too
         h = history.run()
         r = metrics.run()
+        from ..metrics import rules
+        fired = rules.check()
         self.stats.rows_new = sum(r["rows"].values())
-        self.stats.notes.append(f"{len(r['rows'])} metrics, {self.stats.rows_new:,} values; history: "
+        self.stats.events_new = fired
+        self.stats.notes.append(f"{len(r['rows'])} metrics, {self.stats.rows_new:,} values, {fired} metric alerts; history: "
                                 + ", ".join(f"{k} {v}" for k, v in h.items()))
         bad = {k: v for k, v in h.items() if isinstance(v, str)} | r["failed"]
         if bad:

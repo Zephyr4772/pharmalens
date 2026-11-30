@@ -98,3 +98,18 @@ def test_compare_periods(conn):
     rows = {r["metric"]: r for r in metrics.compare(conn.cursor(), "market", "IN", date(2024, 2, 1), date(2024, 2, 29))}
     assert (rows["fda.inspections"]["before"], rows["fda.inspections"]["now"], rows["fda.inspections"]["pct"]) == (1, 3, 200)
     assert rows["fda.oai_rate"]["before"] == pytest.approx(100) and rows["fda.oai_rate"]["now"] == pytest.approx(100 / 3)
+
+
+def test_metric_rule_fires_once_per_period(conn):
+    from pharmalens.metrics import rules
+    rules.ensure()
+    for iid, d in [("a", "2024-03-05"), ("b", "2024-03-20"), ("c", "2024-03-25")]:
+        conn.execute("INSERT INTO fda_inspections (inspection_id, country, end_date, classification) VALUES (?, 'India', ?, 'NAI')", [iid, d])
+    metrics.run(["fda.inspections"])
+    rid = rules.new_rule("me", "fda.inspections", "market", "IN", "above", 2, "month")
+    assert rules.check(date(2024, 3, 31)) == 1
+    assert rules.check(date(2024, 3, 31)) == 0                                  # same period: not again
+    assert conn.execute("SELECT count(*) FROM events WHERE kind = 'metric_alert'").fetchone()[0] == 1
+    conn.execute("UPDATE metric_rules SET cond = 'change', threshold = 50 WHERE id = ?", [rid])
+    conn.execute("UPDATE metric_rules SET last_fired = NULL WHERE id = ?", [rid])
+    assert rules.check(date(2024, 4, 30)) == 1                                  # April 0 against March 3: -100%

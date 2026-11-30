@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
-import { get, post, type Row } from "../lib/api";
+import { get, post, send, type Row } from "../lib/api";
 import { Empty, ErrorBox, Loading, Panel } from "../components/ui";
 import { Legend, TimeChart, fmtNum, type Series } from "../components/TimeChart";
 import { useMe } from "../state/me";
@@ -23,6 +23,16 @@ export function trendsHref(metric: string, scope = "market", keys: string[] = []
 export default function Trends() {
   const [sp, setSp] = useSearchParams();
   const { owner, name: who } = useMe();
+  const qcl = useQueryClient();
+  const [alertOpen, setAlertOpen] = useState(false);
+  const [cond, setCond] = useState("above");
+  const [threshold, setThreshold] = useState("");
+  const rulesQ = useQuery({ queryKey: ["metric-rules"], queryFn: () => get<{ data: Row[] }>("/alerts/metric-rules"), enabled: owner });
+  const addRule = useMutation({
+    mutationFn: (b: Row) => post("/alerts/metric-rules", b),
+    onSuccess: () => { setAlertOpen(false); setThreshold(""); qcl.invalidateQueries({ queryKey: ["metric-rules"] }); },
+  });
+  const delRule = useMutation({ mutationFn: (id: number) => send("DELETE", `/alerts/metric-rules/${id}`), onSettled: () => qcl.invalidateQueries({ queryKey: ["metric-rules"] }) });
   const pin = useMutation({ mutationFn: (title: string) => post("/dashboard", { title, params: sp.toString() || `metric=${metric}` }) });
   const cat = useQuery({ queryKey: ["metric-catalog"], queryFn: () => get<{ data: Row[] }>("/metrics/catalog"), staleTime: Infinity });
   const metric = sp.get("metric") || "fda.inspections";
@@ -107,7 +117,31 @@ export default function Trends() {
         {(who || owner) && <button disabled={pin.isPending || pin.isSuccess} title="add this chart to your dashboard (DASH)"
           onClick={() => pin.mutate(`${m?.label ?? metric}${scope !== "market" ? " · by " + (SCOPE_LABEL[scope] ?? scope).toLowerCase() : ""}`)}>
           {pin.isSuccess ? "PINNED ✓" : "PIN ☆"}</button>}
+        {owner && <button className={alertOpen ? "active" : ""} onClick={() => setAlertOpen((v) => !v)} title="get a Telegram message when this moves">ALERT ME</button>}
       </div>
+      {owner && alertOpen && (
+        <div className="filterbar">
+          <label>alert when</label>
+          <span>{scope === "market" ? "India" : series[0]?.label ?? "the first entity"}</span>
+          <select value={cond} onChange={(e) => setCond(e.target.value)}>
+            <option value="above">rises above</option><option value="below">falls below</option><option value="change">changes by at least (%)</option>
+          </select>
+          <input value={threshold} onChange={(e) => setThreshold(e.target.value)} placeholder={cond === "change" ? "e.g. 50" : "a value"} style={{ width: 90 }} />
+          <span className="faint">per {["month", "quarter", "year"].includes(rollup) ? rollup : "month"}</span>
+          <button disabled={!threshold || Number.isNaN(Number(threshold)) || addRule.isPending}
+            onClick={() => addRule.mutate({ metric, scope, key: scope === "market" ? "IN" : series[0]?.key, cond, threshold: Number(threshold),
+              rollup: ["month", "quarter", "year"].includes(rollup) ? rollup : "month" })}>SAVE</button>
+          {addRule.error && <span className="neg">{String((addRule.error as Error).message).slice(0, 120)}</span>}
+        </div>
+      )}
+      {owner && (rulesQ.data?.data ?? []).some((r: Row) => r.metric === metric) && (
+        <div className="filterbar">
+          <label>your alerts</label>
+          {(rulesQ.data?.data ?? []).filter((r: Row) => r.metric === metric).map((r: Row) => (
+            <button key={r.id} title={r.last_fired ? `last fired for the period starting ${r.last_fired}` : "not fired yet"} onClick={() => delRule.mutate(r.id)}>{r.text} ✕</button>
+          ))}
+        </div>
+      )}
 
       {scope !== "market" && (
         <div className="filterbar">

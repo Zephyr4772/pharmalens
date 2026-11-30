@@ -162,3 +162,42 @@ def telegram_chats():
         if ch.get("id"):
             chats[ch["id"]] = ch.get("title") or " ".join(x for x in (ch.get("first_name"), ch.get("last_name")) if x) or ch.get("username")
     return {"data": [{"chat_id": k, "name": v} for k, v in chats.items()]}
+
+
+# ---- metric alerts (pharmalens/metrics/rules.py): owner only, like the rest of /alerts
+class MetricRuleIn(BaseModel):
+    metric: str
+    scope: str = "market"
+    key: str = "IN"
+    cond: str            # above | below | change
+    threshold: float
+    rollup: str = "month"
+
+
+@router.get("/metric-rules")
+def metric_rules():
+    from ...metrics import rules
+    rules.ensure()
+    rows = db.rows(db.cursor(), "SELECT * FROM metric_rules ORDER BY id DESC")
+    for r in rows:
+        r["text"] = rules.describe(r)
+    return {"data": cleanrows(rows)}
+
+
+@router.post("/metric-rules")
+def add_metric_rule(r: MetricRuleIn):
+    from ...metrics import rules
+    from ...watchlist import owner_login
+    try:
+        return {"id": rules.new_rule(owner_login(), r.metric, r.scope, r.key or "IN", r.cond, r.threshold, r.rollup)}
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.delete("/metric-rules/{rule_id}")
+def delete_metric_rule(rule_id: int):
+    from ...metrics import rules
+    rules.ensure()
+    with db.writer() as w:
+        w.execute("DELETE FROM metric_rules WHERE id = ?", [rule_id])
+    return {"removed": rule_id}
