@@ -4,6 +4,7 @@ import { Link, useLocation } from "react-router-dom";
 import { day, get, inr, num, type Row } from "../lib/api";
 import { Empty, ErrorBox, Kpi, Loading, Panel, Tabs } from "../components/ui";
 import { Inferred, Plants, useShowInferred } from "../components/Linked";
+import { DiligencePanel } from "../components/Diligence";
 
 const ROLE: Record<string, string> = {
   batch_manufacturer: "NSQ batches", brand_licensee: "84AB brand registrations", us_fda_firm: "US FDA actions",
@@ -36,6 +37,7 @@ export default function MakerDetail() {
         {m.parent && <span>group <Link to={`/g/${m.parent_slug}`}>{m.parent}</Link></span>}
         {!m.parent && m.auto_group_name && <span className="faint">auto-group {m.auto_group_name}</span>}
       </div>
+      <DiligencePanel maker={key} />
       <div className="kpis">
         {Object.entries(m.roles as Record<string, number>).map(([r, n]) => <Kpi key={r} label={ROLE[r] ?? r} value={num(n)} />)}
         <Kpi label="Makes for (registered brands)" value={num(m.makes_for.length)} sub={`${m.makes_for.filter((f: Row) => f.relation === "contract").length} contract`} tone="amber" />

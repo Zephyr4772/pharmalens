@@ -18,7 +18,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 
 from .. import db, scheduler
 from ..config import WEB_DIST
-from .routers import alerts, catalog, dashboard, invest, live, makers, market, metrics, pipeline, regulatory, shelf, sites, watchlist
+from .routers import alerts, catalog, dashboard, diligence, invest, live, makers, market, metrics, pipeline, regulatory, shelf, sites, watchlist
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 
@@ -131,7 +131,7 @@ def db_unavailable(request: Request, exc: db.DatabaseUnavailable):
     return JSONResponse(status_code=503, content={"detail": str(exc)})
 
 
-for r in (catalog, market, regulatory, pipeline, live, shelf, alerts, watchlist, invest, makers, sites, metrics, dashboard):
+for r in (catalog, market, regulatory, pipeline, live, shelf, alerts, watchlist, invest, makers, sites, metrics, dashboard, diligence):
     app.include_router(r.router, prefix="/api/v1")
 
 

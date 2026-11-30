@@ -126,3 +126,16 @@ def test_peer_comparison_highlights_best_and_worst(conn):
     assert rows["fda.oai"]["values"] == {"1": 3, "2": 1} and (rows["fda.oai"]["best"], rows["fda.oai"]["worst"]) == (1, 3)
     assert rows["fda.oai_rate"]["values"]["1"] == pytest.approx(50) and rows["fda.oai_rate"]["values"]["2"] == pytest.approx(25)
     assert [g["name"] for g in out["groups"]] == ["Alpha", "Beta"]
+
+
+def test_due_diligence_verdict_is_the_worst_check(conn):
+    from pharmalens.diligence import check
+    conn.execute("INSERT INTO makers (maker_key, name) VALUES ('acme', 'Acme Labs')")
+    conn.execute("INSERT INTO sites (site_key, maker_key, maker_name) VALUES ('st:acme|1', 'acme', 'Acme Labs')")
+    conn.execute("INSERT INTO fda_inspections (inspection_id, country, end_date, classification) VALUES ('i1', 'India', current_date - 30, 'Official Action Indicated (OAI)')")
+    conn.execute("""INSERT INTO entity_links (linker, src_table, src_key, dst_type, dst_id, method, confidence)
+                    VALUES ('site:records', 'fda_inspections', 'i1', 'site', 'st:acme|1', 'same_fei', 0.95)""")
+    out = check(conn.cursor(), "acme")
+    levels = {c["area"]: c["level"] for c in out["checks"]}
+    assert levels["US FDA inspections"] == "red" and levels["Quality (India)"] == "green" and out["verdict"] == "red"
+    assert check(conn.cursor(), "nobody") == {}
