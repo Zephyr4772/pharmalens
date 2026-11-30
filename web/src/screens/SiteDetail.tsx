@@ -5,6 +5,29 @@ import { day, get, num, type Row } from "../lib/api";
 import { Empty, ErrorBox, Kpi, Loading, Panel, Tabs } from "../components/ui";
 import { Inferred, Plants, useShowInferred } from "../components/Linked";
 
+const TIER_BADGE: Record<string, string> = { high: "b-down", elevated: "b-warn", typical: "b-mute" };
+const yrs = (v: number) => (v >= 10 ? "none on record" : v < 1 ? `${Math.round(v * 12)} months ago` : `${v.toFixed(1)} years ago`);
+
+// The plant risk score (site_risk): rank, tier, the hit rate the tier showed in testing, and the record behind it.
+function RiskPanel({ r }: { r: Row }) {
+  const f = r.facts ?? {};
+  const rank = Math.max(1, Math.round(r.pct * r.scored));
+  return (
+    <Panel title="US FDA risk, next 12 months" sub={`model ${r.model}, scored ${r.asof}; retrained weekly on every known outcome`}>
+      <div style={{ display: "flex", gap: 18, alignItems: "baseline", flexWrap: "wrap" }}>
+        <span className={`badge ${TIER_BADGE[r.tier] ?? "b-mute"}`} style={{ fontSize: 12 }}>{String(r.tier).toUpperCase()}</span>
+        <span>rank <b>{rank}</b> of {r.scored} Indian plants with an FDA record (top {Math.max(1, Math.round(r.pct * 100))}%)</span>
+        <span className="muted">in testing (2022–2025), {r.tier_hit_rate} of plants in this tier got an OAI inspection or warning letter within a year; overall about 4%</span>
+      </div>
+      <div className="faint" style={{ marginTop: 6 }}>
+        Based on: last OAI {yrs(f.yrs_since_oai)}, last compliance action {yrs(f.yrs_since_action)}, last inspection {yrs(f.yrs_since_insp)};
+        {" "}{f.insp_5y} inspections in 5 years ({f.oai_5y} OAI, {f.vai_5y} VAI); {f.cites_3y} Form 483 citations and {f.refusals_3y} refused shipments in 3 years.
+        {" "}A ranking from public records, not a prediction about any specific inspection.
+      </div>
+    </Panel>
+  );
+}
+
 // One plant of one firm (plant stage 2): every record that carries its address.
 export default function SiteDetail() {
   const key = decodeURIComponent(useLocation().pathname.replace(/^\/st\//, ""));
@@ -36,6 +59,7 @@ export default function SiteDetail() {
         <Kpi label="US FDA inspections" value={num(s.inspections?.length ?? 0)} sub={s.inspections?.[0] ? `last ${s.inspections[0].end_date}: ${s.inspections[0].classification}` : "none loaded"}
           tone={s.inspections?.some((i: Row) => /official/i.test(i.classification)) ? "down" : undefined} />
       </div>
+      {s.risk && <RiskPanel r={s.risk} />}
       <Panel title="Records at this site" sub="matched on the address (PIN code); without a PIN, on the firm's locality words; hover ⓘ for the method"
         right={<div style={{ display: "flex", gap: 10 }}>{toggle}<Tabs value={tab} onChange={setTab} tabs={[["nsq", `NSQ ${s.nsq.length}`], ["fda", `US FDA ${s.usfda.length}`],
           ["appr", `approvals ${s.approvals.length}`], ["debar", `debarments ${s.debarments.length}`]]} /></div>}>

@@ -271,7 +271,10 @@ export function Plants({ rows, title = "Plants", sub, showMaker = false }: { row
             title={`${s.inspections} inspection(s), ${s.oai} OAI`}>{/official/i.test(s.last_inspection_class) ? "OAI" : /voluntary/i.test(s.last_inspection_class) ? "VAI" : /no action/i.test(s.last_inspection_class) ? "NAI" : s.last_inspection_class}</span>
             <span className="faint"> {s.last_inspection}</span></> : ""}
             {s.warning_letters > 0 && <span className="badge b-down" style={{ marginLeft: 4 }} title={`US FDA warning letter / injunction, last ${s.last_warning}`}>WL {s.warning_letters}</span>}
-            {s.refusals > 0 && <span className="badge b-warn" style={{ marginLeft: 4 }} title="refused drug shipments from this plant (US FDA import refusals)">IR {s.refusals}</span>}</td></tr>)}</tbody></table>
+            {s.refusals > 0 && <span className="badge b-warn" style={{ marginLeft: 4 }} title="refused drug shipments from this plant (US FDA import refusals)">IR {s.refusals}</span>}
+            {s.risk_tier && s.risk_tier !== "typical" && <span className={`badge ${s.risk_tier === "high" ? "b-down" : "b-warn"}`} style={{ marginLeft: 4 }}
+              title={`plant risk score: ${s.risk_tier} (top ${Math.max(1, Math.round(s.risk_pct * 100))}% of Indian plants for an OAI or warning letter in 12 months)`}>
+              RISK {s.risk_tier === "high" ? "HIGH" : "ELEV"}</span>}</td></tr>)}</tbody></table>
     </Panel>
   );
 }

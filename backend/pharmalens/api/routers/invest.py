@@ -415,6 +415,8 @@ def dossier(slug: str):
             row["level"] = "amber"
         row["text"] += (f"; plants: {pf['inspections_2y']} inspections in 2 years ({pf['oai_2y']} OAI), {pf['wl_2y']} warning letters"
                         + (f" (last {pf['last_wl']})" if pf["last_wl"] else "") + f", {pf['refusals_1y']} refused shipments in 12 months")
+        if pf.get("high_risk"):   # the plant risk score (site_risk): plants in the riskiest tenth
+            row["text"] += f"; {pf['high_risk']} plant{'s' if pf['high_risk'] != 1 else ''} rated high risk for the next 12 months ({pf['high_risk_plants']})"
     out["nsq_via_sku"] = cleanrows(nsq_via_sku([r[0] for r in cur.execute("SELECT id FROM companies WHERE parent_id = ?", [pid]).fetchall()]))
     out["approvals"] = cleanrows(db.rows(cur, ev.format("IN ('approval', 'trial', 'launch', 'usfda')"), [pid, pid, 40]))
     return out

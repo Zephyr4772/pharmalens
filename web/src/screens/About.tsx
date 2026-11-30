@@ -227,6 +227,8 @@ export default function About() {
             <li>Only links at 0.85 confidence or above are shown by default; weaker ones are labelled as inferred.</li>
             <li>US FDA records are placed on Indian plants by FDA establishment ID first, then by firm and place, and the place must agree.</li>
             <li>Precision is checked by hand on random 50-link samples.</li>
+            <li>A gradient-boosting model, retrained weekly, ranks plants by the chance of an OAI inspection or warning letter in the next
+              12 months. Tested on 2022–2025 after training on earlier years, about 15% of its top tenth got one, against 3.8% overall.</li>
           </ul>
         </Sec>
 

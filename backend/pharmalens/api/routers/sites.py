@@ -63,6 +63,11 @@ def _last_inspections(cur, keys: list[str]) -> dict[str, dict]:
             out.setdefault(k, {}).update({"warning_letters": wl, "last_warning": last, "refusals": ir})
     except Exception:  # noqa: BLE001 — compliance feed not loaded yet
         pass
+    try:
+        for k, tier, pct in cur.execute(f"SELECT site_key, tier, pct FROM site_risk WHERE site_key IN ({','.join('?' * len(keys))})", keys).fetchall():
+            out.setdefault(k, {}).update({"risk_tier": tier, "risk_pct": pct})
+    except Exception:  # noqa: BLE001 — the risk job has not run yet
+        pass
     return out
 
 
@@ -88,6 +93,12 @@ def groups_fda(cur, parent_id: int | None = None) -> dict[int, dict]:
         oai, n = ins.get(p, (0, 0))
         wl, last = wls.get(p, (0, None))
         out[p] = {"oai_2y": oai, "inspections_2y": n, "wl_2y": wl, "last_wl": last, "refusals_1y": irs.get(p, (0,))[0]}
+    try:   # plants rated high by the risk score (site_risk), by group
+        q = "SELECT s.parent_id, count(*), string_agg(s.maker_name || coalesce(' (' || s.locality || ')', ''), '; ' ORDER BY r.score DESC) FROM site_risk r "             "JOIN sites s ON s.site_key = r.site_key WHERE r.tier = 'high' AND s.parent_id " + ("= ?" if parent_id is not None else "IS NOT NULL") + " GROUP BY 1"
+        for p, n_high, names in cur.execute(q, [parent_id] if parent_id is not None else []).fetchall():
+            out.setdefault(p, {"oai_2y": 0, "inspections_2y": 0, "wl_2y": 0, "last_wl": None, "refusals_1y": 0}).update(high_risk=n_high, high_risk_plants=names)
+    except Exception:  # noqa: BLE001 — the risk job has not run yet
+        pass
     return out
 
 
@@ -127,5 +138,14 @@ def site(key: str):
                               "t.shipment_id || '|' || t.product_code", key, "t.refusal_date DESC NULLS LAST")
     except Exception:  # noqa: BLE001 — compliance feed not loaded yet
         s["compliance"], s["refusals"] = [], []
+    try:
+        r = db.one(cur, "SELECT asof, score, pct, tier, facts, model, (SELECT count(*) FROM site_risk) AS scored FROM site_risk WHERE site_key = ?", [key])
+        if r:
+            from ...risk import TIERS
+            r["facts"] = json.loads(r["facts"] or "{}")
+            r["tier_hit_rate"] = next(h for t, _, h in TIERS if t == r["tier"])
+        s["risk"] = r
+    except Exception:  # noqa: BLE001 — the risk job has not run yet
+        s["risk"] = None
     s["other_sites"] = summary(cur, "s.maker_key = ? AND s.site_key <> ?", [s["maker_key"], key], 30)
     return cleanrows([s])[0]

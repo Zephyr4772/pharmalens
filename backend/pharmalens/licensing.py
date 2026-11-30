@@ -95,6 +95,7 @@ TABLES = {
     "news":                 (["news", "gdelt"], "headlines are publishers' text"),
     "quotes":               (["nse"], ""), "quote_history": (["nse"], ""), "corp_announcements": (["nse"], ""),
     "fin_results":          (["nse"], "quarterly results filed on NSE"),
+    "site_risk":            (["fda_web", "drugden", "cdsco_web"], "model score from FDA records placed on sites (site identity uses CDSCO data)"),
     "mfr_prices":           (["mfr_lists"], "manufacturer MRP / PTR / PTS"),
     "brand_first_seen":     (["cdsco_web", "cdci", "drugden"], "first-seen dates are ours; brand rows come from the registries"),
     # catalog: assembled from 17 Kaggle datasets incl. non-commercial and unlicensed ones (their own docs: treat the
