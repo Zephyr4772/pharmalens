@@ -19,6 +19,7 @@ export const NAV = [
   { key: "f", name: "FEED", path: "/feeds", title: "Data feeds & methodology" },
   { key: "w", name: "WATCH", path: "/watch", title: "Watchlist" },
   { key: "a", name: "ALERT", path: "/alerts", title: "Alert subscriptions & inbox" },
+  { key: "b", name: "BOOKS", path: "/books", title: "Monthly Excel books (owner only)" },
   { key: "i", name: "ABOUT", path: "/about", title: "How PharmaLens works: feeds, timed jobs, data depth" },
 ];
 
@@ -30,7 +31,7 @@ export function NavRail() {
   const active = (p: string) => (p === "/" ? loc.pathname === "/" : loc.pathname.startsWith(p));
   return (
     <nav className="rail">
-      {NAV.filter((it) => owner || it.path !== "/alerts").map((it) => (
+      {NAV.filter((it) => owner || !["/alerts", "/books"].includes(it.path)).map((it) => (
         <div key={it.path} title={it.title} className={"rail-item" + (active(it.path) ? " active" : "")} onClick={() => nav(it.path)}>
           <span className="rail-key">{it.key.toUpperCase()}</span>
           <span className="rail-name">{it.name}</span>

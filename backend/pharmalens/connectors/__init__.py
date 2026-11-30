@@ -7,6 +7,7 @@ from .results_desk import ResultsPreview, ResultsSummary, WeeklyDigest
 from .linker import EntityLinker
 from .site_risk import SiteRisk
 from .metrics_job import MetricsDaily
+from .books_job import BooksMonthly
 from .fda_compliance import FdaCompliance
 from .fda_inspections import FdaInspections
 from .name_index import NameIndex
@@ -33,5 +34,5 @@ REGISTRY = {c.name: c for c in [
     CdscoNsqPortal, CdscoApprovalsDb, CdscoBrandRegistry,
     OpenFdaBulk, WhoPrequal, EmaMedicines, NseFilings, Cdci,
     ParentSync, NppaHistory, PvpiAlerts, RmsclRates, TnmscRates, HmsclRates, UpmsclDebarments, WhoAlerts, FdaImportAlert6640, MoleculeEnrichment,
-    AlertsDispatch, HealthWatch, Briefing, NameIndex, ResultsPreview, ResultsSummary, WeeklyDigest, EntityLinker, FdaInspections, FdaCompliance, SiteRisk, MetricsDaily,
+    AlertsDispatch, HealthWatch, Briefing, NameIndex, ResultsPreview, ResultsSummary, WeeklyDigest, EntityLinker, FdaInspections, FdaCompliance, SiteRisk, MetricsDaily, BooksMonthly,
 ]}

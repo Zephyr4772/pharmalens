@@ -35,6 +35,7 @@ import Pipeline from "./screens/Pipeline";
 import Alerts from "./screens/Alerts";
 import About from "./screens/About";
 import Trends from "./screens/Trends";
+import Books from "./screens/Books";
 import { Link } from "react-router-dom";
 import { useMe } from "./state/me";
 
@@ -138,6 +139,7 @@ function Shell() {
             <Route path="/alerts" element={<Alerts />} />
             <Route path="/about" element={<About />} />
             <Route path="/trends" element={<Trends />} />
+            <Route path="/books" element={<Books />} />
             <Route path="*" element={<Today />} />
           </Routes>
         </main>

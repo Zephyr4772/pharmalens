@@ -2,7 +2,7 @@
 from datetime import date
 
 from fastapi import APIRouter, HTTPException, Query
-from fastapi.responses import Response
+from fastapi.responses import FileResponse, Response
 
 from ... import db, metrics
 from ...metrics import history, timeline
@@ -97,3 +97,21 @@ def export_xlsx(metric: str, scope: str = "market", keys: str = "", start: str |
     body = series_workbook(payloads, payloads[0]["metric"]["label"], period, cleanrows(tl.to_dict("records")) if len(tl) else [])
     name = f"pharmalens-{metric.replace('.', '-')}-{scope}-{date.today()}.xlsx"
     return Response(body, media_type=XLSX, headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+@router.get("/books")
+def books():
+    """The monthly Excel books (owner only, api/main.py)."""
+    from ...metrics.books import listing
+    return {"data": listing()}
+
+
+@router.get("/books/{month}/{name}")
+def book(month: str, name: str):
+    from ...metrics.books import BOOKS_DIR, FILE, MONTH
+    if not MONTH.match(month) or not FILE.match(name):
+        raise HTTPException(400, "bad book name")
+    path = BOOKS_DIR / month / name
+    if not path.is_file():
+        raise HTTPException(404, "no such book")
+    return FileResponse(path, media_type=XLSX, filename=f"pharmalens-{month}-{name}")

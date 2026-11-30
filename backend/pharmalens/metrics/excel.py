@@ -25,12 +25,22 @@ def _cell(v):
     return v
 
 
+def _number(v):
+    """NaN and infinities become empty cells; Excel has no way to show them."""
+    return None if isinstance(v, float) and (v != v or v in (float("inf"), float("-inf"))) else v
+
+
 def _table(ws, header: list[str], rows: list[list], widths: dict[int, int] | None = None):
     ws.append(header)
     for c in ws[1]:
         c.fill, c.font = HEAD, HFONT
     for r in rows:
-        ws.append([_cell(v) for v in r])
+        ws.append([_number(_cell(v)) for v in r])
+        for c in ws[ws.max_row]:
+            if isinstance(c.value, float):
+                c.number_format = "#,##0" if c.value.is_integer() or abs(c.value) >= 1000 else "#,##0.0#"
+            elif isinstance(c.value, (date, datetime)):
+                c.number_format = "yyyy-mm-dd"
     ws.freeze_panes = "A2"
     if rows:
         ws.auto_filter.ref = f"A1:{get_column_letter(len(header))}{1 + len(rows)}"
