@@ -1,0 +1,13 @@
+# Used only while pip installs packages in the image build. From the Azure VM, TLS handshakes to PyPI time out when
+# OpenSSL 3.5 offers its default post-quantum key share (the larger ClientHello is dropped on the path); offering the
+# classic groups only lets the handshake complete. Runtime TLS is left at OpenSSL's defaults.
+openssl_conf = openssl_init
+
+[openssl_init]
+ssl_conf = ssl_sect
+
+[ssl_sect]
+system_default = system_default_sect
+
+[system_default_sect]
+Groups = X25519:P-256:P-384

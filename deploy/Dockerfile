@@ -10,7 +10,8 @@ ENV TZ=Asia/Kolkata PYTHONUNBUFFERED=1 PYTHONIOENCODING=utf-8 PIP_NO_CACHE_DIR=1
 
 WORKDIR /app
 COPY backend/requirements.txt backend/requirements.txt
-RUN pip install -r backend/requirements.txt
+COPY deploy/openssl-classic.cnf /tmp/openssl-classic.cnf
+RUN OPENSSL_CONF=/tmp/openssl-classic.cnf pip install -r backend/requirements.txt
 COPY backend/ backend/
 COPY web/dist/ web/dist/
 # project docs: the operator bot reads them to answer questions about scope, sources and decisions
