@@ -88,3 +88,13 @@ def test_catalog_changes_record_old_and_new_values(conn):
     assert history.catalog(date(2026, 1, 2)) == 3
     got = set(conn.execute("SELECT product_id, field, old_value, new_value FROM catalog_changes").fetchall())
     assert got == {(1, "mrp", "10.0", "12.0"), (2, "is_discontinued", "false", "true"), (3, "listed", None, "new product")}
+
+
+def test_compare_periods(conn):
+    for iid, d, cls in [("a", "2024-01-10", "Official Action Indicated (OAI)"), ("b", "2024-02-10", "No Action Indicated (NAI)"),
+                        ("c", "2024-02-20", "No Action Indicated (NAI)"), ("d", "2024-02-25", "Official Action Indicated (OAI)")]:
+        conn.execute("INSERT INTO fda_inspections (inspection_id, country, end_date, classification) VALUES (?, 'India', ?, ?)", [iid, d, cls])
+    metrics.run(["fda.inspections", "fda.oai"])
+    rows = {r["metric"]: r for r in metrics.compare(conn.cursor(), "market", "IN", date(2024, 2, 1), date(2024, 2, 29))}
+    assert (rows["fda.inspections"]["before"], rows["fda.inspections"]["now"], rows["fda.inspections"]["pct"]) == (1, 3, 200)
+    assert rows["fda.oai_rate"]["before"] == pytest.approx(100) and rows["fda.oai_rate"]["now"] == pytest.approx(100 / 3)

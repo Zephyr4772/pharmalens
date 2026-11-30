@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { trendsHref } from "./Trends";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { crore, day, get, num, pct, signed, type Row } from "../lib/api";
 import { Dossier } from "../components/Dossier";
@@ -58,14 +59,14 @@ function Overview({ d, v }: { d: Row; v: Row }) {
   return (
     <>
       <div className="kpis">
-        <Kpi label="Market cap" value={d.market_cap ? crore(d.market_cap) : "—"} tone="amber" />
-        <Kpi label="P/E (trailing)" value={m.pe ? m.pe.toFixed(1) : "—"} sub={m.eps_ttm ? `EPS ₹${m.eps_ttm.toFixed(1)} (4 qtrs)` : undefined} />
+        <Kpi label="Market cap" value={d.market_cap ? crore(d.market_cap) : "—"} tone="amber" history={trendsHref("mkt.cap", "group", [String(d.id)], "10Y")} />
+        <Kpi label="P/E (trailing)" history={trendsHref("screen.pe", "group", [String(d.id)], "1Y")} value={m.pe ? m.pe.toFixed(1) : "—"} sub={m.eps_ttm ? `EPS ₹${m.eps_ttm.toFixed(1)} (4 qtrs)` : undefined} />
         <Kpi label="1Y return" value={signed(m.chg_1y, 0)} tone={m.chg_1y == null ? undefined : m.chg_1y >= 0 ? "up" : "down"}
           sub={d.week52_low ? `52w ₹${d.week52_low.toFixed(0)}–${d.week52_high.toFixed(0)}` : undefined} />
         <Kpi label={`Revenue YoY${m.quarter ? ` · ${m.quarter}` : ""}`} value={signed(m.rev_yoy, 0)} sub={m.profit_yoy != null ? `profit ${signed(m.profit_yoy, 0)}` : undefined} />
-        <Kpi label="Net margin" value={pct(m.margin)} />
+        <Kpi label="Net margin" value={pct(m.margin)} history={trendsHref("results.margin", "group", [String(d.id)], "5Y")} />
         <Kpi label="Next results" value={m.next_results ? day(m.next_results) : "—"} />
-        <Kpi label="SKUs (India retail)" value={num(skus)} sub={`${num(d.subsidiaries.length)} legal entities`} />
+        <Kpi label="SKUs (India retail)" history={trendsHref("catalog.active_skus", "group", [String(d.id)], "1Y")} value={num(skus)} sub={`${num(d.subsidiaries.length)} legal entities`} />
       </div>
       {d.history?.length > 1 && <PriceHistory rows={d.history} />}
       <div className="grid cols-3">

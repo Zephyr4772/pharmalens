@@ -18,10 +18,11 @@ export function Panel({ title, sub, right, children, className = "", bodyClass =
   );
 }
 
-export function Kpi({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: ReactNode; tone?: "amber" | "down" | "up" }) {
+// `history`: a TRENDS link for the number's past (trendsHref in screens/Trends.tsx)
+export function Kpi({ label, value, sub, tone, history }: { label: string; value: ReactNode; sub?: ReactNode; tone?: "amber" | "down" | "up"; history?: string }) {
   return (
     <div className={`kpi ${tone ? "kpi-" + tone : ""}`}>
-      <div className="k-label">{label}</div>
+      <div className="k-label">{label}{history && <Link className="k-hist" to={history} title="see how this changed over time">↗ history</Link>}</div>
       <div className={`k-value ${tone ?? ""}`}>{value}</div>
       {sub && <div className="k-sub">{sub}</div>}
     </div>

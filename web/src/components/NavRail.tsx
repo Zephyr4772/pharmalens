@@ -6,6 +6,7 @@ export const NAV = [
   { key: "1", name: "TODAY", path: "/", title: "Today: watchlist, signals, results this week" },
   { key: "2", name: "COS", path: "/companies", title: "Companies screener: listed pharma groups" },
   { key: "t", name: "TRENDS", path: "/trends", title: "Any metric over time: charts, comparisons, timeline" },
+  { key: "c", name: "CHANGES", path: "/changes", title: "What changed this week, month or year" },
   { key: "3", name: "MKT", path: "/market", title: "Market structure monitor" },
   { key: "4", name: "REG", path: "/reg", title: "Government & regulatory desk" },
   { key: "5", name: "PIPE", path: "/pipeline", title: "Approvals, SEC recommendations, clinical trials" },

@@ -4,6 +4,7 @@ import { Link, useLocation } from "react-router-dom";
 import { day, get, num, type Row } from "../lib/api";
 import { Empty, ErrorBox, Kpi, Loading, Panel, Tabs } from "../components/ui";
 import { Inferred, Plants, useShowInferred } from "../components/Linked";
+import { trendsHref } from "./Trends";
 
 const TIER_BADGE: Record<string, string> = { high: "b-down", elevated: "b-warn", typical: "b-mute" };
 const yrs = (v: number) => (v >= 10 ? "none on record" : v < 1 ? `${Math.round(v * 12)} months ago` : `${v.toFixed(1)} years ago`);
@@ -54,9 +55,9 @@ export default function SiteDetail() {
       <div className="kpis">
         <Kpi label="Approvals naming this site" value={num(s.approvals.length)} />
         <Kpi label="NSQ / spurious batches" value={num(s.nsq.length)} tone={s.nsq.length ? "down" : undefined} />
-        <Kpi label="US FDA actions" value={num(s.usfda.length)} tone={s.usfda.length ? "down" : undefined} />
+        <Kpi label="US FDA actions" history={trendsHref("fda.actions", "site", [key], "All")} value={num(s.usfda.length)} tone={s.usfda.length ? "down" : undefined} />
         <Kpi label="Debarments" value={num(s.debarments.length)} tone={s.debarments.length ? "down" : undefined} />
-        <Kpi label="US FDA inspections" value={num(s.inspections?.length ?? 0)} sub={s.inspections?.[0] ? `last ${s.inspections[0].end_date}: ${s.inspections[0].classification}` : "none loaded"}
+        <Kpi label="US FDA inspections" history={trendsHref("fda.inspections", "site", [key], "All")} value={num(s.inspections?.length ?? 0)} sub={s.inspections?.[0] ? `last ${s.inspections[0].end_date}: ${s.inspections[0].classification}` : "none loaded"}
           tone={s.inspections?.some((i: Row) => /official/i.test(i.classification)) ? "down" : undefined} />
       </div>
       {s.risk && <RiskPanel r={s.risk} />}

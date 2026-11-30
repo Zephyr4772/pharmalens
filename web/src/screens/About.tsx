@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { ago, get, type Row } from "../lib/api";
 import { Loading } from "../components/ui";
+import { TimeChart } from "../components/TimeChart";
 
 // "How it works": the public face of the project, told one idea per screen. Everything comes from the live server:
 // the feed registry and its schedules, the run log, and row counts (cached ten minutes server-side).
@@ -115,6 +116,7 @@ const Big = ({ value, label, sub }: { value: ReactNode; label: string; sub?: Rea
 export default function About() {
   const sc = useQuery({ queryKey: ["showcase"], queryFn: () => get<Row>("/meta/showcase"), refetchInterval: 600_000 });
   const fd = useQuery({ queryKey: ["feeds"], queryFn: () => get<{ data: Row[] }>("/meta/feeds"), refetchInterval: 30_000 });
+  const growth = useQuery({ queryKey: ["growth"], queryFn: () => get<Row>("/metrics/series", { metric: "sys.rows_new", scope: "market", rollup: "week", from: "2026-10-01" }) });
   const box = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState("Intro");
   const [allJobs, setAllJobs] = useState(false);
@@ -253,6 +255,10 @@ export default function About() {
 
         <Sec id="Data" n="06" eyebrow="What has been collected" title="Years of records, refreshed on schedule"
           lead={s.asof ? `Row counts read from the database at ${s.asof.replace("T", " ")} IST, with the period each dataset covers.` : undefined}>
+          {(growth.data?.series?.[0]?.points?.length ?? 0) > 1 && <div className="story-growth">
+            <div className="story-eyebrow">New rows collected per week, since the server went live</div>
+            <TimeChart series={growth.data!.series} kind="bar" unit="rows" rollup="week" height={170} />
+          </div>}
           <div className="story-counts">
             {LABELS.filter(([t]) => c[t] != null).map(([t, label]) => (
               <div key={t} className="story-count"><div className="v">{num(c[t])}</div><div className="l">{label}</div>{range(t) && <div className="s">{range(t)}</div>}</div>

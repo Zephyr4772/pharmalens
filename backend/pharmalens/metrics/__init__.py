@@ -186,3 +186,42 @@ def labels(cur, scope: str, keys: list[str]) -> dict[str, str]:
     if sql:
         out.update(dict(cur.execute(sql, keys).fetchall()))
     return out
+
+
+def compare(cur, scope: str, key: str, start: date, end: date) -> list[dict]:
+    """Every metric for one entity: the period [start, end] against the period of the same length just before it.
+    Flows are totals over each period; levels are the latest value in each; ratios are ratios of the two totals."""
+    from datetime import timedelta
+    span = (end - start).days + 1
+    a0, a1 = start - timedelta(days=span), start - timedelta(days=1)
+
+    def window(metric: str) -> tuple[float | None, float | None]:
+        m = BY_ID[metric]
+        if m.roll == "sum":
+            sel = "sum(value) FILTER (WHERE day BETWEEN ? AND ?), sum(value) FILTER (WHERE day BETWEEN ? AND ?)"
+        else:
+            sel = "arg_max(value, day) FILTER (WHERE day <= ?), arg_max(value, day) FILTER (WHERE day <= ?)"
+        args = [a0, a1, start, end] if m.roll == "sum" else [a1, end]
+        return cur.execute(f"SELECT {sel} FROM metric_value WHERE metric = ? AND scope = ? AND key = ?", args + [metric, scope, key]).fetchone()
+
+    out = []
+    for m in catalogue():
+        if scope not in m["scopes"] or m["id"].startswith("screen."):
+            continue
+        if m["kind"] == "derived":
+            d = DERIVED_BY_ID[m["id"]]
+            (na, nb), (da, db_) = window(d.num), window(d.den)
+            before = (na or 0) / da * d.scale if da else None
+            now = (nb or 0) / db_ * d.scale if db_ else None
+        else:
+            before, now = window(m["id"])
+        if before is None and now is None:
+            continue
+        before, now = (before or 0.0) if m["roll"] == "sum" else before, (now or 0.0) if m["roll"] == "sum" else now
+        if m["roll"] == "sum" and not before and not now:
+            continue
+        pct = (now - before) / abs(before) * 100 if (before not in (None, 0) and now is not None) else None
+        out.append({"metric": m["id"], "label": m["label"], "area": m["area"], "unit": m["unit"], "kind": m["kind"], "roll": m["roll"],
+                    "before": before, "now": now, "delta": None if before is None or now is None else now - before, "pct": pct})
+    out.sort(key=lambda r: (r["pct"] is None, -abs(r["pct"] or 0)))
+    return out

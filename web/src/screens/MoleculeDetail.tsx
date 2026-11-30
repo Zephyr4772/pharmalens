@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { trendsHref } from "./Trends";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { day, get, inr, num, type Row } from "../lib/api";
 import { ShareTable } from "../components/Share";
@@ -37,8 +38,8 @@ export default function MoleculeDetail() {
         <Kpi label="Marketers" value={num(d.company_count)} />
         <Kpi label="Combinations" value={num(d.combo_count)} />
         <Kpi label="Concentration (HHI)" value={num(d.stats?.hhi)} />
-        <Kpi label="Lowest NPPA ceiling" value={d.nppa_ceiling.length ? inr(Math.min(...d.nppa_ceiling.map((c: Row) => c.ceiling_price).filter((x: number) => x != null))) : "—"} />
-        <Kpi label="NSQ batches" value={num(d.nsq.length)} tone={d.nsq.length ? "down" : undefined} />
+        <Kpi label="Lowest NPPA ceiling" history={trendsHref("nppa.ceiling_price", "molecule", [String(d.id)], "All")} value={d.nppa_ceiling.length ? inr(Math.min(...d.nppa_ceiling.map((c: Row) => c.ceiling_price).filter((x: number) => x != null))) : "—"} />
+        <Kpi label="NSQ batches" history={trendsHref("nsq.failures", "molecule", [String(d.id)], "All")} value={num(d.nsq.length)} tone={d.nsq.length ? "down" : undefined} />
         <Kpi label="Jan Aushadhi" value={d.jan_aushadhi.length ? inr(d.jan_aushadhi[0].mrp) : "—"} sub={d.jan_aushadhi[0]?.unit_size} />
         <Kpi label="Registered brands" value={num(d.brand_registry_count?.n)} sub={d.brand_registry_count?.firms ? `${num(d.brand_registry_count.firms)} licensed firms` : undefined} />
         <Kpi label="US FDA applications" value={num(d.global?.us_applications?.length)} sub={d.global?.us_ndc?.n ? `${num(d.global.us_ndc.n)} NDCs` : undefined} />

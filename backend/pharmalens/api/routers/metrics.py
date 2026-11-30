@@ -69,6 +69,21 @@ def get_timeline(scope: str = "market", key: str | None = None, start: str | Non
             "kinds": {k: v[0] for k, v in timeline.KINDS.items()}, "default_kinds": timeline.DEFAULT_KINDS}
 
 
+@router.get("/changes")
+def changes(scope: str = "market", key: str = "IN", start: str | None = Query(None, alias="from"), end: str | None = Query(None, alias="to")):
+    """Every metric for one entity, this period against the one before it, and what happened in the period."""
+    from datetime import timedelta
+    e = _d(end) or date.today()
+    s = _d(start) or e - timedelta(days=29)
+    cur = db.cursor()
+    rows = metrics.compare(cur, scope, key, s, e)
+    tl_scope = scope if scope in ("group", "company", "site", "molecule") else "market"
+    tl = timeline.events(cur, tl_scope, None if tl_scope == "market" else key, s, e, None, 300)
+    return {"from": str(s), "to": str(e), "previous": [str(s - timedelta(days=(e - s).days + 1)), str(s - timedelta(days=1))],
+            "label": metrics.labels(cur, scope, [key]).get(key, key), "data": cleanrows(rows),
+            "events": cleanrows(tl.to_dict("records")) if len(tl) else [], "kinds": {k: v[0] for k, v in timeline.KINDS.items()}}
+
+
 @router.get("/changes/catalog")
 def catalog_changes(start: str | None = Query(None, alias="from"), end: str | None = Query(None, alias="to")):
     s, e = _d(start) or date.today().replace(day=1), _d(end) or date.today()
