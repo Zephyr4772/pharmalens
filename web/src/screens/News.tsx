@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { get, num, type Row } from "../lib/api";
-import { Loading, Pager, Panel } from "../components/ui";
+import { Empty, Loading, Pager, Panel } from "../components/ui";
 
 export default function News() {
   const [topic, setTopic] = useState("");
@@ -22,7 +22,10 @@ export default function News() {
         ))}
       </div>
       <Panel title="Pharma news wire" sub="ET HealthWorld · Express Pharma · targeted Google News queries · refreshed every 15 min · auto-tagged to groups">
-        {r.isLoading ? <Loading /> : r.data?.data.map((n: Row) => (
+        {r.isLoading ? <Loading /> : r.isError && !r.data ? (
+          <div className="err">⚠ Couldn't load the news wire ({String((r.error as Error)?.message ?? r.error).slice(0, 80)}).{" "}
+            <button onClick={() => r.refetch()}>Retry</button></div>
+        ) : !r.data?.data.length ? <Empty>No headlines match this filter.</Empty> : r.data.data.map((n: Row) => (
           <div className="news-row" key={n.id}>
             <span className="ev-time">{new Date(n.published_at).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
             <span className={`ev-kind topic-${n.topic}`}>{n.topic.toUpperCase()}</span>

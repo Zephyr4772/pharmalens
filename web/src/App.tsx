@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Route, Routes, useNavigate } from "react-router-dom";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useNet } from "./state/net";
 
 import { TopBar } from "./components/TopBar";
 import { TickerTape } from "./components/TickerTape";
@@ -37,7 +38,14 @@ import { Link } from "react-router-dom";
 import { useMe } from "./state/me";
 
 const qc = new QueryClient({
-  defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false, staleTime: 60_000 } },
+  // only outages count: no response at all, a 5xx or a 429; a 404 for a missing page is not the server being down
+  queryCache: new QueryCache({
+    onError: (e) => { const m = String((e as Error)?.message ?? ""); if (!/^\d{3}\b/.test(m) || /^(5\d\d|429)\b/.test(m)) useNet.getState().fail(); },
+    onSuccess: () => useNet.getState().ok(),
+  }),
+  // a failed request is retried with backoff (1 s, 2 s, 4 s), so a short outage (the nightly backup pause, a deploy)
+  // heals itself instead of leaving a screen empty until its next refresh
+  defaultOptions: { queries: { retry: 3, retryDelay: (n) => Math.min(1000 * 2 ** n, 8000), refetchOnWindowFocus: false, staleTime: 60_000 } },
 });
 
 function GlobalKeys() {
@@ -67,6 +75,18 @@ function PublicBanner() {
   );
 }
 
+// Shown when data failed to load after the retries, so a screen never just looks empty.
+function NetBanner() {
+  const failing = useNet((s) => s.failing);
+  if (!failing) return null;
+  return (
+    <div className="net-banner">
+      Some data didn't load: the server may be restarting (it pauses briefly for the nightly backup).{" "}
+      <button onClick={() => qc.refetchQueries({ type: "active" })}>Retry</button>
+    </div>
+  );
+}
+
 function Shell() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   useEffect(() => {
@@ -87,6 +107,7 @@ function Shell() {
       <GlobalKeys />
       <TopBar onOpenPalette={() => setPaletteOpen(true)} />
       <PublicBanner />
+      <NetBanner />
       <TickerTape />
       <div className="shell-body">
         <NavRail />

@@ -527,3 +527,5 @@ button.chip { background: none; cursor: pointer; font: inherit; color: var(--dim
   .story-dots { right: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { .story { scroll-behavior: auto; } .story .story-sec .story-copy, .story .story-sec .story-body { transition: none; opacity: 1 !important; transform: none !important; } }
+.net-banner { background: #2a1a05; border-bottom: 1px solid var(--amber-dim); color: var(--warn); font-size: 11px; padding: 4px 12px; text-align: center; }
+.net-banner button { margin-left: 6px; }
