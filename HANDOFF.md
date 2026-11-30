@@ -214,3 +214,18 @@ sources match it; only then retire it.** It was never the backbone: catalog pric
   - The owner gate refuses all exports (CSV included) to public visitors and tailnet guests.
 - **Local development** now uses DuckDB 2.0.1, as on the server. `pharmalens-test` in `.claude/launch.json` serves a
   database copy at `D:/pharmacopy/tmp/live/live.duckdb`.
+
+## 2026-11-30: product features from the persona ranking (docs/personas-and-features.md)
+- **F3 reports:** `/export/report?scope=&key=`, the REPORT button on group, molecule and plant pages (owner).
+- **F10 dashboards:** `dashboard_items` per Tailscale user; PIN on TRENDS; DASH screen (key D).
+- **F2 metric alerts:**
+  - rules in `metric_rules` (owner only, `/alerts/metric-rules`), checked after `metrics_daily`;
+  - each fires once per period as a `metric_alert` event plus a Telegram message;
+  - created with ALERT ME on TRENDS.
+- **F1 peer comparison:** `/compare` with 25 indicators (`metrics/peers.py`); VS screen (key V).
+- **F5 due diligence:** `pharmalens/diligence.py`, `/diligence?maker=mk:...`; a panel on firm pages and a link from
+  plant pages.
+- **F4 patent cliff:** `pharmalens/cliff.py`, `/cliff?years=`; CLIFF screen (key U).
+- **F11 provenance:** series carry their sources and a "data through" date, shown under every TRENDS chart.
+- **Backlog, in score order:** accounts and teams, price benchmark, regulatory and results calendar, plain-language
+  Q&A, shareable embeds, plant map, public API (waiting on the owner and on CDSCO/NPPA permission).
