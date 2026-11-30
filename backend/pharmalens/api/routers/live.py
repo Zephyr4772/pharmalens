@@ -38,7 +38,7 @@ AREAS = {
     "News": ["pharma_news", "news_archive"],
     "US and global": ["fda_inspections", "fda_compliance", "fda_ia_6640", "openfda_recalls", "openfda_bulk", "ctgov_india", "who_pq",
                       "ema_medicines", "who_alerts", "molecule_enrichment"],
-    "Internal jobs": ["entity_linker", "site_risk", "name_index", "parent_sync", "alerts_dispatch", "health_watch", "bot_briefing", "results_preview",
+    "Internal jobs": ["entity_linker", "site_risk", "metrics_daily", "name_index", "parent_sync", "alerts_dispatch", "health_watch", "bot_briefing", "results_preview",
                       "results_summary", "weekly_digest"],
 }
 SHOW_COUNTS = ["products", "molecules", "combos", "companies", "parents", "makers", "sites", "entity_links", "reg_nsq", "reg_approvals",

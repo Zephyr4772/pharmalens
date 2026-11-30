@@ -1,0 +1,90 @@
+"""Metrics and history run against the live schema (tests/fixtures/live_schema.sql, no data), so every query is checked
+against the real columns and this DuckDB version; a few synthetic records check the arithmetic."""
+from datetime import date
+from pathlib import Path
+
+import duckdb
+import pytest
+
+from pharmalens import db, licensing, metrics
+from pharmalens.metrics import history
+from pharmalens.metrics.defs import DERIVED, METRICS
+
+SCHEMA = (Path(__file__).parent / "fixtures" / "live_schema.sql").read_text(encoding="utf-8")
+
+
+@pytest.fixture()
+def conn(monkeypatch):
+    c = duckdb.connect()
+    c.execute(SCHEMA)
+    monkeypatch.setattr(db, "_conn", c)
+    metrics.ensure()
+    history.ensure()
+    yield c
+    c.close()
+
+
+def test_metric_ids_are_unique():
+    ids = [m["id"] for m in metrics.catalogue()]
+    assert len(ids) == len(set(ids))
+
+
+def test_every_metric_has_a_scope_and_known_sources():
+    for m in METRICS:
+        assert metrics.scopes(m), m.id
+        for t in m.sources:
+            assert t in licensing.TABLES, f"{m.id}: {t} has no licence entry"
+
+
+def test_derived_metrics_point_at_counts():
+    for d in DERIVED:
+        assert d.num in metrics.BY_ID and d.den in metrics.BY_ID, d.id
+
+
+@pytest.mark.parametrize("m", METRICS, ids=[m.id for m in METRICS])
+def test_every_metric_query_runs_on_the_live_schema(conn, m):
+    df = metrics.compute(conn.cursor(), m)
+    assert list(df.columns) == ["day", "scope", "key", "value"]
+
+
+def test_run_stores_nothing_on_an_empty_database_without_failing(conn):
+    r = metrics.run()
+    assert not r["failed"], r["failed"]
+
+
+def test_counts_and_rates_from_records(conn):
+    rows = [("i1", "2024-03-05", "Official Action Indicated (OAI)"), ("i2", "2024-03-20", "No Action Indicated (NAI)"),
+            ("i3", "2024-06-01", "Voluntary Action Indicated (VAI)"), ("i4", "2023-01-10", "No Action Indicated (NAI)")]
+    for iid, d, cls in rows:
+        conn.execute("INSERT INTO fda_inspections (inspection_id, country, end_date, classification) VALUES (?, 'India', ?, ?)", [iid, d, cls])
+    conn.execute("INSERT INTO fda_inspections (inspection_id, country, end_date, classification) VALUES ('us1', 'United States', '2024-03-01', 'x')")
+    metrics.run(["fda.inspections", "fda.oai"])
+    cur = conn.cursor()
+    by_month = metrics.series(cur, "fda.inspections", "market", ["IN"], date(2024, 1, 1), date(2024, 6, 30), "month")
+    assert by_month["value"].tolist() == [0, 0, 2, 0, 0, 1]          # quiet months are zeros, US inspections are excluded
+    rate = metrics.series(cur, "fda.oai_rate", "market", ["IN"], date(2024, 1, 1), date(2024, 12, 31), "year")
+    assert rate["value"].tolist() == pytest.approx([100 / 3])
+    cats = metrics.series(cur, "fda.inspections", "category", [], None, None, "year")
+    assert set(cats["key"]) == {"OAI", "NAI", "VAI"}
+
+
+def test_snapshot_metrics_keep_each_day(conn):
+    conn.execute("INSERT INTO products (id, name, is_discontinued, therapeutic_class) VALUES (1, 'a', false, 'X'), (2, 'b', false, 'X'), (3, 'c', true, 'X')")
+    m = metrics.BY_ID["catalog.active_skus"]
+    metrics.store(m, metrics.compute(conn.cursor(), m), date.today())
+    conn.execute("UPDATE metric_value SET day = '2026-01-01' WHERE metric = 'catalog.active_skus'")   # pretend that was an earlier day
+    metrics.store(m, metrics.compute(conn.cursor(), m), date.today())
+    days = conn.execute("SELECT count(DISTINCT day) FROM metric_value WHERE metric = 'catalog.active_skus' AND scope = 'market'").fetchone()[0]
+    assert days == 2
+    assert conn.execute("SELECT value FROM metric_value WHERE metric = 'catalog.active_skus' AND scope = 'market' AND day = current_date").fetchone()[0] == 2
+
+
+def test_catalog_changes_record_old_and_new_values(conn):
+    conn.execute("INSERT INTO products (id, name, mrp, is_discontinued) VALUES (1, 'a', 10, false), (2, 'b', 20, false)")
+    assert history.catalog(date(2026, 1, 1)) == 0                      # first run: the baseline
+    conn.execute("UPDATE products SET mrp = 12 WHERE id = 1")
+    conn.execute("UPDATE products SET is_discontinued = true WHERE id = 2")
+    conn.execute("INSERT INTO products (id, name, mrp) VALUES (3, 'c', 5)")
+    assert history.catalog(date(2026, 1, 2)) == 3
+    got = set(conn.execute("SELECT product_id, field, old_value, new_value FROM catalog_changes").fetchall())
+    assert got == {(1, "mrp", "10.0", "12.0"), (2, "is_discontinued", "false", "true"), (3, "listed", None, "new product")}
