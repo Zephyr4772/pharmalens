@@ -146,3 +146,18 @@ def report(scope: str, key: str, month: str | None = None):
     body = build(cur, m, scope, key, f"{name}: report")
     safe = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:60] or "report"
     return Response(body, media_type=XLSX, headers={"Content-Disposition": f'attachment; filename="pharmalens-{scope}-{safe}-{date.today()}.xlsx"'})
+
+
+@router.get("/compare")
+def compare_groups(groups: str = "", format: str | None = None):
+    """Corporate groups side by side (pharmalens/metrics/peers.py); up to six. `format=xlsx` is the owner's export."""
+    from ...metrics import peers
+    cur = db.cursor()
+    keys = [g for g in groups.split(",") if g][:6] or peers.default_groups(cur)
+    out = peers.compare(cur, keys)
+    if format == "xlsx":
+        from ..common import csv_response
+        flat = [{"Section": r["section"], "Indicator": r["label"], "Unit": r["unit"], "Better": r["better"] or "",
+                 **{g["name"]: r["values"].get(g["key"]) for g in out["groups"]}} for r in out["rows"]]
+        return csv_response(flat, "pharmalens-peer-comparison", "xlsx", ["metric_value"])
+    return out

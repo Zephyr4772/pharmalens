@@ -5,6 +5,7 @@ import { useMe } from "../state/me";
 export const NAV = [
   { key: "1", name: "TODAY", path: "/", title: "Today: watchlist, signals, results this week" },
   { key: "2", name: "COS", path: "/companies", title: "Companies screener: listed pharma groups" },
+  { key: "v", name: "VS", path: "/compare", title: "Compare corporate groups side by side" },
   { key: "t", name: "TRENDS", path: "/trends", title: "Any metric over time: charts, comparisons, timeline" },
   { key: "c", name: "CHANGES", path: "/changes", title: "What changed this week, month or year" },
   { key: "d", name: "DASH", path: "/dash", title: "Your pinned charts" },

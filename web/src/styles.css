@@ -550,3 +550,5 @@ button.chip { background: none; cursor: pointer; font: inherit; color: var(--dim
 .dash-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 10px; }
 .dash-card .panel-right button { padding: 0 5px; margin-left: 6px; }
 @media (max-width: 800px) { .dash-grid { grid-template-columns: 1fr; } }
+.compare-section td { color: var(--amber); text-transform: uppercase; letter-spacing: 1px; font-size: 10px; padding-top: 10px; }
+.tt.compare td:first-child { min-width: 260px; }

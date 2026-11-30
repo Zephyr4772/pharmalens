@@ -113,3 +113,16 @@ def test_metric_rule_fires_once_per_period(conn):
     conn.execute("UPDATE metric_rules SET cond = 'change', threshold = 50 WHERE id = ?", [rid])
     conn.execute("UPDATE metric_rules SET last_fired = NULL WHERE id = ?", [rid])
     assert rules.check(date(2024, 4, 30)) == 1                                  # April 0 against March 3: -100%
+
+
+def test_peer_comparison_highlights_best_and_worst(conn):
+    from pharmalens.metrics import peers
+    conn.execute("INSERT INTO parents (id, slug, name) VALUES (1, 'a', 'Alpha'), (2, 'b', 'Beta')")
+    conn.execute("""INSERT INTO metric_value VALUES (current_date, 'fda.oai', 'group', '1', 3, 'derived'),
+                    (current_date, 'fda.oai', 'group', '2', 1, 'derived'), (current_date, 'fda.inspections', 'group', '1', 6, 'derived'),
+                    (current_date, 'fda.inspections', 'group', '2', 4, 'derived')""")
+    out = peers.compare(conn.cursor(), ["1", "2"])
+    rows = {r["metric"]: r for r in out["rows"]}
+    assert rows["fda.oai"]["values"] == {"1": 3, "2": 1} and (rows["fda.oai"]["best"], rows["fda.oai"]["worst"]) == (1, 3)
+    assert rows["fda.oai_rate"]["values"]["1"] == pytest.approx(50) and rows["fda.oai_rate"]["values"]["2"] == pytest.approx(25)
+    assert [g["name"] for g in out["groups"]] == ["Alpha", "Beta"]
