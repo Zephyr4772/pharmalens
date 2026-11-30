@@ -174,3 +174,21 @@ sources match it; only then retire it.** It was never the backbone: catalog pric
 - **Connector CLI output is buffered** when redirected to a file: the JSON result lines appear only when the process exits.
 - **CDCI files** have trailing tabs; read with `index_col=False` or every column shifts by one.
 - **Stopping the server.** Never kill python by image name. Use `preview_stop` or the server's PID.
+
+## 2026-11-30: tests, plant risk score, public dataset, disk
+- **Image build:** pip could not reach PyPI from the VM (OpenSSL 3.5's post-quantum TLS greeting is dropped on the
+  path). `deploy/openssl-classic.cnf` pins classic groups for the pip step only.
+- **Tests:** `cd backend && py -3 -m pytest -q` (83 tests, no database needed). GitHub Actions runs them plus a web
+  type-check and build on every push (`.github/workflows/tests.yml`).
+- **Plant risk score:** `pharmalens/risk.py`, job `site_risk` (Wed 05:40), table `site_risk`. Shown on site pages, as
+  plant badges and in the company US FDA scorecard. Evaluation and limits: `docs/site-risk-report.md`; re-run with
+  `analysis/site_risk_eval.py`.
+- **Hugging Face:** `analysis/export_hf_dataset.py` publishes only `licensing.sellable()` tables, as
+  `sinhal/indian-pharma-regulatory-records`. Re-export after big FDA loads.
+- **Disk:**
+  - `deploy/compact.sh` (installed as `/srv/bin/compact.sh`) rewrites the database into a fresh file. On 2026-11-30
+    it went from 4.6 GB to 1.1 GB, with every table's count and all constraints matching, about 1.5 minutes of
+    downtime.
+  - Schedule it monthly with:
+    `(crontab -l; echo "30 3 1 * * /srv/bin/compact.sh >> /srv/backups/compact.log 2>&1") | crontab -`
+  - Build cache and the October pre-rebuild copy were removed; disk went from 47 GB to 29 GB used.

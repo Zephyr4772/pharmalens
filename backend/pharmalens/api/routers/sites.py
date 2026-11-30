@@ -94,7 +94,7 @@ def groups_fda(cur, parent_id: int | None = None) -> dict[int, dict]:
         wl, last = wls.get(p, (0, None))
         out[p] = {"oai_2y": oai, "inspections_2y": n, "wl_2y": wl, "last_wl": last, "refusals_1y": irs.get(p, (0,))[0]}
     try:   # plants rated high by the risk score (site_risk), by group
-        q = "SELECT s.parent_id, count(*), string_agg(s.maker_name || coalesce(' (' || s.locality || ')', ''), '; ' ORDER BY r.score DESC) FROM site_risk r "             "JOIN sites s ON s.site_key = r.site_key WHERE r.tier = 'high' AND s.parent_id " + ("= ?" if parent_id is not None else "IS NOT NULL") + " GROUP BY 1"
+        q = "SELECT s.parent_id, count(*), string_agg(s.maker_name || coalesce(' (' || nullif(concat_ws(', ', nullif(s.pin, ''), initcap(s.state)), '') || ')', ''), '; ' ORDER BY r.score DESC) FROM site_risk r "             "JOIN sites s ON s.site_key = r.site_key WHERE r.tier = 'high' AND s.parent_id " + ("= ?" if parent_id is not None else "IS NOT NULL") + " GROUP BY 1"
         for p, n_high, names in cur.execute(q, [parent_id] if parent_id is not None else []).fetchall():
             out.setdefault(p, {"oai_2y": 0, "inspections_2y": 0, "wl_2y": 0, "last_wl": None, "refusals_1y": 0}).update(high_risk=n_high, high_risk_plants=names)
     except Exception:  # noqa: BLE001 — the risk job has not run yet
