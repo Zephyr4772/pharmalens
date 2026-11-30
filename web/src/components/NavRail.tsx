@@ -12,6 +12,7 @@ export const NAV = [
   { key: "3", name: "MKT", path: "/market", title: "Market structure monitor" },
   { key: "4", name: "REG", path: "/reg", title: "Government & regulatory desk" },
   { key: "5", name: "PIPE", path: "/pipeline", title: "Approvals, SEC recommendations, clinical trials" },
+  { key: "u", name: "CLIFF", path: "/cliff", title: "US patent cliff: generic opportunities and Indian ANDA holders" },
   { key: "6", name: "SCRN", path: "/screener", title: "Product screener" },
   { key: "7", name: "MOL", path: "/molecules", title: "Molecules / salts" },
   { key: "8", name: "FDC", path: "/fdc", title: "Salt combinations & price spreads" },

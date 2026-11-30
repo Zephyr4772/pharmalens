@@ -166,6 +166,8 @@ export default function Trends() {
             markers={(tl.data?.data ?? []).map((e: Row) => ({ d: e.d, severity: e.severity, title: `${e.title} · ${e.detail ?? ""}` }))} />
           <Legend series={series} />
           {m?.note && <div className="faint" style={{ marginTop: 4 }}>{m.note}</div>}
+          {q.data?.metric?.sources && <div className="faint" style={{ marginTop: 2 }}>
+            Source: {q.data.metric.sources.join("; ")}{q.data.metric.through ? ` · data through ${q.data.metric.through}` : ""}</div>}
         </>}
       </Panel>
 

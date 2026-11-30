@@ -225,3 +225,18 @@ def compare(cur, scope: str, key: str, start: date, end: date) -> list[dict]:
                     "before": before, "now": now, "delta": None if before is None or now is None else now - before, "pct": pct})
     out.sort(key=lambda r: (r["pct"] is None, -abs(r["pct"] or 0)))
     return out
+
+
+def provenance(cur, metric_id: str) -> dict:
+    """Where a metric comes from and how fresh it is: the sources' names and the latest day with data (not in the future)."""
+    ids = [DERIVED_BY_ID[metric_id].num, DERIVED_BY_ID[metric_id].den] if metric_id in DERIVED_BY_ID else [metric_id]
+    names, through = set(), None
+    for i in ids:
+        m = BY_ID.get(i)
+        for t in (m.sources if m else ()):
+            for k in licensing.TABLES.get(t, ([], ""))[0]:
+                if k in licensing.SOURCES and k != "drugden":
+                    names.add(licensing.SOURCES[k]["name"])
+        d = cur.execute("SELECT max(day) FROM metric_value WHERE metric = ? AND day <= current_date", [i if m else metric_id]).fetchone()[0]
+        through = d if through is None or (d is not None and d < through) else through
+    return {"sources": sorted(names) or ["PharmaLens's own records"], "through": str(through) if through else None}

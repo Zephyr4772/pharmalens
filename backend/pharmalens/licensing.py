@@ -37,7 +37,7 @@ SOURCES = {
                     "attribution": "Common Drug Codes for India, NRCeS / C-DAC Pune (CC BY 4.0)"},
     "openfda":     {"name": "openFDA (approvals, Orange Book, NDC, recalls, shortages, labels, FAERS)", "class": OPEN,
                     "terms": "CC0 1.0 public domain unless marked", "attribution": "Source: U.S. FDA (openFDA)"},
-    "fda_web":     {"name": "FDA Import Alert 66-40 pages", "class": OPEN, "terms": "U.S. government work",
+    "fda_web":     {"name": "US FDA (Data Dashboard: inspections, 483s, compliance actions, import refusals; Import Alert 66-40 pages)", "class": OPEN, "terms": "U.S. government work",
                     "attribution": "Source: U.S. FDA"},
     "ctgov":       {"name": "ClinicalTrials.gov", "class": ATTRIBUTION,
                     "terms": "NLM data provided free of charge; attribution expected", "attribution": "Source: ClinicalTrials.gov (U.S. NLM)"},

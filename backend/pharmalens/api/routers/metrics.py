@@ -47,7 +47,7 @@ def series_payload(metric: str, scope: str, keys: list[str], start, end, rollup:
         pts = df[df["key"] == k].sort_values("bucket")
         out.append({"key": k, "label": names.get(k, k),
                     "points": [[str(b)[:10], (None if v != v else round(float(v), 4))] for b, v in zip(pts["bucket"], pts["value"])]})
-    return {"metric": m, "scope": scope, "rollup": rollup, "series": out}
+    return {"metric": {**m, **metrics.provenance(cur, metric)}, "scope": scope, "rollup": rollup, "series": out}
 
 
 @router.get("/metrics/series")
@@ -161,3 +161,15 @@ def compare_groups(groups: str = "", format: str | None = None):
                  **{g["name"]: r["values"].get(g["key"]) for g in out["groups"]}} for r in out["rows"]]
         return csv_response(flat, "pharmalens-peer-comparison", "xlsx", ["metric_value"])
     return out
+
+
+@router.get("/cliff")
+def patent_cliff(years: int = Query(5, ge=1, le=15), indian: bool = False, format: str | None = None):
+    """US originator products whose last patent expires within `years`, with Indian ANDA holders (pharmalens/cliff.py)."""
+    from ...cliff import cliff
+    df = cliff(db.cursor(), years, only_with_indian=indian)
+    rows = cleanrows(df.to_dict("records")) if len(df) else []
+    if format in ("csv", "xlsx"):
+        from ..common import csv_response
+        return csv_response(rows, f"pharmalens-us-patent-cliff-{years}y", format, ["us_orange_book", "us_patents"])
+    return {"data": rows, "years": years, "products": len(rows), "with_indian": sum(1 for r in rows if r["indian_groups"])}

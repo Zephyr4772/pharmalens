@@ -139,3 +139,17 @@ def test_due_diligence_verdict_is_the_worst_check(conn):
     levels = {c["area"]: c["level"] for c in out["checks"]}
     assert levels["US FDA inspections"] == "red" and levels["Quality (India)"] == "green" and out["verdict"] == "red"
     assert check(conn.cursor(), "nobody") == {}
+
+
+def test_patent_cliff_and_provenance_run_on_the_live_schema(conn):
+    from pharmalens.cliff import cliff
+    conn.execute("INSERT INTO parents (id, slug, name) VALUES (7, 'sun', 'Sun')")
+    conn.execute("""INSERT INTO us_orange_book (application_number, product_number, brand, ingredients, app_type, marketing_status, applicant)
+                    VALUES ('N1', '001', 'BRANDX', 'DRUGX', 'N', 'HUMAN PRESCRIPTION DRUG', 'ORIGINATOR')""")
+    conn.execute("""INSERT INTO us_orange_book (application_number, product_number, ingredients, app_type, marketing_status, parent_id)
+                    VALUES ('A1', '001', 'DRUGX', 'A', 'HUMAN PRESCRIPTION DRUG', 7)""")
+    conn.execute("INSERT INTO us_patents (application_number, product_number, kind, expires_on) VALUES ('N1', '001', 'patent', current_date + 400)")
+    df = cliff(conn.cursor(), 5)
+    assert list(df["ingredients"]) == ["DRUGX"] and df["indian_groups"].iloc[0] == 1 and df["indian_holders"].iloc[0] == "Sun"
+    p = metrics.provenance(conn.cursor(), "fda.oai_rate")
+    assert p["through"] is None and any("FDA" in s or "US" in s for s in p["sources"])

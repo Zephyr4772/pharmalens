@@ -39,6 +39,7 @@ import Books from "./screens/Books";
 import Changes from "./screens/Changes";
 import Dash from "./screens/Dash";
 import Compare from "./screens/Compare";
+import Cliff from "./screens/Cliff";
 import { Link } from "react-router-dom";
 import { useMe } from "./state/me";
 
@@ -146,6 +147,7 @@ function Shell() {
             <Route path="/changes" element={<Changes />} />
             <Route path="/dash" element={<Dash />} />
             <Route path="/compare" element={<Compare />} />
+            <Route path="/cliff" element={<Cliff />} />
             <Route path="*" element={<Today />} />
           </Routes>
         </main>
