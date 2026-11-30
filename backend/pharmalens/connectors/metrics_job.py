@@ -13,6 +13,7 @@ class MetricsDaily(Connector):
     def run(self):
         from .. import metrics
         from ..metrics import history
+        metrics.ensure()          # the screener snapshot writes metric_value too
         h = history.run()
         r = metrics.run()
         self.stats.rows_new = sum(r["rows"].values())
