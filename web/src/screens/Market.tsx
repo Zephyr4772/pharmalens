@@ -3,7 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { get, hhiLabel, num, share, signed, type Row } from "../lib/api";
 import { useLive } from "../state/live";
-import { Bar, ErrorBox, EventRow, Kpi, Loading, Panel, Sev } from "../components/ui";
+import { ErrorBox, EventRow, Kpi, Loading, Panel, Sev } from "../components/ui";
+import { ShareStrip, Treemap } from "../components/charts/Treemap";
 
 export default function Market() {
   const nav = useNavigate();
@@ -20,7 +21,6 @@ export default function Market() {
   const k = o.kpis;
   const idx = (t: string) => o.indexes.find((x: Row) => x.ticker === t);
   const np = idx("^CNXPHARMA");
-  const maxGroup = Math.max(...o.top_groups.map((g: Row) => g.value_share));
   const tape = [...live.events, ...(all.data?.data ?? [])].filter((e, i, arr) => arr.findIndex((x) => x.id === e.id) === i).slice(0, 60);
 
   return (
@@ -65,9 +65,10 @@ export default function Market() {
           </table>
         </Panel>
         <Panel title="Largest groups" sub="share of estimated retail value" right={<Link to="/groups">CO ›</Link>}>
-          {o.top_groups.map((g: Row) => (
-            <Bar key={g.slug} label={g.name} to={`/g/${g.slug}`} value={g.value_share} max={maxGroup} text={share(g.value_share)} />
-          ))}
+          <ShareStrip part={o.top_groups.reduce((a: number, g: Row) => a + g.value_share, 0)} label={`top ${o.top_groups.length} groups`} />
+          <Treemap height={250} total={1} fmt={(v) => `${share(v)} of the market`}
+            items={o.top_groups.map((g: Row) => ({ key: g.slug, label: g.name, to: `/g/${g.slug}`, value: g.value_share,
+              note: `${num(g.skus)} SKUs${g.ticker ? ` · ${g.ticker}` : ""}` }))} />
           <div className="faint" style={{ marginTop: 6 }}>Estimate from MRP × availability × listing breadth. <Link to="/feeds#method">method</Link></div>
         </Panel>
       </div>

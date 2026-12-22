@@ -245,3 +245,17 @@ sources match it; only then retire it.** It was never the backbone: catalog pric
 - **F11 provenance:** series carry their sources and a "data through" date, shown under every TRENDS chart.
 - **Backlog, in score order:** accounts and teams, price benchmark, regulatory and results calendar, plain-language
   Q&A, shareable embeds, plant map, public API (waiting on the owner and on CDSCO/NPPA permission).
+
+## 2026-12-22: chart redesign (web only)
+- **Kit:** `web/src/components/charts/` with `kit.tsx` (width hook, tooltip, ramps, glow/hatch defs, `isPartial`),
+  `Calendar.tsx` (year × month heatmap), `Treemap.tsx` (+ `ShareStrip`), `Rank.tsx` (lollipop, bullets, lollipop
+  columns) and `Fin.tsx` (quarterly revenue over margins, price area, FAERS dot plot, share dumbbell). Rendering is
+  React SVG; only `d3-scale`, `d3-shape`, `d3-array` and `d3-hierarchy` were added, for the maths.
+- **`TimeChart`:** gradient areas, end labels instead of a legend (it draws its own key when it has no room, so screens
+  no longer render `<Legend>`), hover focus, event pins, small multiples for 4+ lines when the chart is at least
+  260 × 560 px. `accumulating` (default true) hatches the bucket containing today; Trends and Dash pass false for
+  levels and ratios (metric `roll !== "sum"`).
+- **Props kept:** `Bar`, `Spark`, `LineChart` and `TimeChart` keep their old props; `LineChart` gained an optional
+  `range52` so the 52-week band comes from full daily closes, not the thinned range.
+- **Palette:** the existing neon `PALETTE` fails the dataviz lightness band on the dark panel and pink/green sit at
+  ΔE 6.5 for deuteranopes; kept because it is the terminal's identity, with direct labels as the secondary encoding.

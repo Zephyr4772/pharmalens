@@ -1,12 +1,15 @@
 import { useNavigate, Link } from "react-router-dom";
 import { inr, num, share, type Row } from "../lib/api";
-import { Bar, Panel } from "./ui";
+import { Panel } from "./ui";
+import { Treemap } from "./charts/Treemap";
 import { ProductTable } from "../screens/Screener";
 
 // Shared portfolio / market-position / quality blocks for company and group pages.
 export function Dossier({ d, part = "all" }: { d: Row; part?: "all" | "portfolio" | "quality" }) {
   const nav = useNavigate();
-  const maxSku = Math.max(...(d.portfolio ?? []).map((p: Row) => p.skus), 1);
+  // colour each therapy by where its median MRP ranks within this portfolio (cheapest → priciest)
+  const mrps = ((d.portfolio ?? []).map((p: Row) => p.median_mrp).filter((v: number | null) => v != null && v > 0) as number[]).sort((a, b) => a - b);
+  const shade = (v: number | null) => (v == null || v <= 0 || mrps.length < 2 ? undefined : mrps.indexOf(v) / (mrps.length - 1));
   const quality = (
       <div className="grid cols-2">
         <Panel title="Quality record — CDSCO NSQ / spurious listings">
@@ -33,10 +36,11 @@ export function Dossier({ d, part = "all" }: { d: Row; part?: "all" | "portfolio
     <>
       <div className="grid cols-3">
         <Panel title="Portfolio by therapy" sub="active SKUs">
-          {d.portfolio.map((p: Row) => (
-            <Bar key={p.therapeutic_class ?? "x"} label={p.therapeutic_class ?? "unclassified"} value={p.skus} max={maxSku}
-              text={`${num(p.skus)} · ${inr(p.median_mrp)}`} />
-          ))}
+          <Treemap height={280} fmt={(v) => `${num(v)} SKUs`} shadeLabel="median MRP"
+            shadeRange={mrps.length ? [`cheapest ${inr(mrps[0])}`, `priciest ${inr(mrps[mrps.length - 1])}`] : undefined}
+            items={(d.portfolio ?? []).map((p: Row) => ({ key: p.therapeutic_class ?? "x", label: p.therapeutic_class ?? "unclassified", value: p.skus,
+              shade: p.therapeutic_class ? shade(p.median_mrp) : undefined, rest: !p.therapeutic_class,
+              note: `median MRP ${inr(p.median_mrp)} · ${num(p.in_stock)} in stock` }))} />
         </Panel>
         <Panel title="Position in each therapy segment" sub="est. value share · rank among marketers" className="span-2">
           <table className="tt">

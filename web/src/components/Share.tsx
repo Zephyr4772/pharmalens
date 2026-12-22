@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { hhiLabel, num, share, type Row } from "../lib/api";
+import { ShareDumbbell } from "./charts/Fin";
 
 export function ShareTable({ rows, stats }: { rows: Row[]; stats?: Row | null }) {
   if (!rows?.length) return <div className="empty">no priced SKUs in this segment</div>;
@@ -12,7 +13,7 @@ export function ShareTable({ rows, stats }: { rows: Row[]; stats?: Row | null })
         </div>
       )}
       <table className="tt">
-        <thead><tr><th>#</th><th>Group / company</th><th className="num">SKUs</th><th>Est. value share</th><th className="num">SKU share</th></tr></thead>
+        <thead><tr><th>#</th><th>Group / company</th><th className="num">SKUs</th><th title="filled dot: estimated value share · hollow dot: share of SKUs. Filled dot to the right = more estimated value per SKU than the segment (higher price and/or wider availability)">Est. value share <span className="faint">● value ○ SKUs</span></th><th className="num">SKU share</th></tr></thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.owner_type + r.owner_id}>
@@ -23,7 +24,7 @@ export function ShareTable({ rows, stats }: { rows: Row[]; stats?: Row | null })
               </td>
               <td className="num">{num(r.skus)}</td>
               <td style={{ minWidth: 160 }}>
-                <span className="inline-bar"><span style={{ width: `${(r.value_share / max) * 100}%` }} /></span>
+                <ShareDumbbell value={r.value_share} breadth={r.breadth_share} max={Math.max(max, ...rows.map((x) => x.breadth_share ?? 0))} />
                 <span className="amb"> {share(r.value_share)}</span>
               </td>
               <td className="num mut">{share(r.breadth_share)}</td>

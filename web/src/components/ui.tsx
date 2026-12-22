@@ -1,8 +1,9 @@
-import { ReactNode, useMemo, useState } from "react";
+import { ReactNode, useId, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { SEV_CLASS, ago, type Row } from "../lib/api";
 import { useWatchlist } from "../state/watchlist";
 import { useMe } from "../state/me";
+import { PriceArea } from "./charts/Fin";
 
 export function Panel({ title, sub, right, children, className = "", bodyClass = "", style }: {
   title: ReactNode; sub?: ReactNode; right?: ReactNode; children: ReactNode; className?: string; bodyClass?: string; style?: React.CSSProperties;
@@ -50,61 +51,30 @@ export function Bar({ label, value, max, text, tone = "", to }: { label: ReactNo
 }
 
 export function Spark({ data, w = 90, h = 22 }: { data: number[]; w?: number; h?: number }) {
+  const gid = "sp" + useId().replace(/[^a-zA-Z0-9]/g, "");
   if (!data || data.length < 2) return <span className="faint">—</span>;
   const min = Math.min(...data), max = Math.max(...data);
-  const pts = data.map((v, i) => `${(i / (data.length - 1)) * w},${h - ((v - min) / (max - min || 1)) * (h - 2) - 1}`).join(" ");
+  const X = (i: number) => (i / (data.length - 1)) * (w - 4) + 1;
+  const Y = (v: number) => h - ((v - min) / (max - min || 1)) * (h - 4) - 2;
+  const pts = data.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`);
   const up = data[data.length - 1] >= data[0];
+  const c = up ? "var(--up)" : "var(--down)";
   return (
     <svg width={w} height={h} className="spark" aria-hidden>
-      <polyline points={pts} fill="none" stroke={up ? "var(--up)" : "var(--down)"} strokeWidth="1.3" />
+      <defs><linearGradient id={gid} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={up ? "#2fd575" : "#ff4d4d"} stopOpacity={0.3} /><stop offset="1" stopColor={up ? "#2fd575" : "#ff4d4d"} stopOpacity={0} /></linearGradient></defs>
+      <line x1={1} x2={w - 3} y1={Y(data[0])} y2={Y(data[0])} stroke="var(--faint)" strokeOpacity={0.5} strokeDasharray="1 2" />
+      <path d={`M${pts[0]}L${pts.slice(1).join("L")}L${X(data.length - 1)},${h}L${X(0)},${h}Z`} fill={`url(#${gid})`} />
+      <polyline points={pts.join(" ")} fill="none" stroke={c} strokeWidth="1.3" strokeLinejoin="round" />
+      <circle cx={X(data.length - 1)} cy={Y(data[data.length - 1])} r={2.2} fill={c} />
     </svg>
   );
 }
 
-export function LineChart({ data, x, y, h = 180, fmt = (v: number) => v.toFixed(0) }: {
-  data: Row[]; x: string; y: string; h?: number; fmt?: (v: number) => string;
+// Share price and similar single series: gradient area with the 52-week range (see charts/Fin.tsx)
+export function LineChart({ data, x, y, h = 180, fmt = (v: number) => v.toFixed(0), range52 }: {
+  data: Row[]; x: string; y: string; h?: number; fmt?: (v: number) => string; range52?: [number, number];
 }) {
-  const [hover, setHover] = useState<number | null>(null);
-  const W = 800;
-  const vals = data.map((d) => Number(d[y])).filter((v) => !Number.isNaN(v));
-  if (vals.length < 2) return <Empty>no history yet</Empty>;
-  const min = Math.min(...vals), max = Math.max(...vals);
-  const px = (i: number) => (i / (data.length - 1)) * (W - 50) + 4;
-  const py = (v: number) => h - 18 - ((v - min) / (max - min || 1)) * (h - 30);
-  const path = data.map((d, i) => `${i ? "L" : "M"}${px(i)},${py(Number(d[y]))}`).join(" ");
-  const up = vals[vals.length - 1] >= vals[0];
-  const hv = hover != null ? data[hover] : null;
-  return (
-    <svg viewBox={`0 0 ${W} ${h}`} width="100%" height={h} className="linechart"
-      onMouseLeave={() => setHover(null)}
-      onMouseMove={(e) => {
-        const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect();
-        const i = Math.round(((e.clientX - r.left) / r.width * W - 4) / (W - 50) * (data.length - 1));
-        setHover(Math.max(0, Math.min(data.length - 1, i)));
-      }}>
-      {[0, 0.5, 1].map((t) => {
-        const v = min + (max - min) * t;
-        return (
-          <g key={t}>
-            <line x1={0} x2={W - 46} y1={py(v)} y2={py(v)} stroke="var(--line)" strokeDasharray="2 3" />
-            <text x={W - 42} y={py(v) + 3} fontSize="10" fill="var(--faint)">{fmt(v)}</text>
-          </g>
-        );
-      })}
-      <path d={path} fill="none" stroke={up ? "var(--up)" : "var(--down)"} strokeWidth="1.6" />
-      {hv && (
-        <g>
-          <line x1={px(hover!)} x2={px(hover!)} y1={4} y2={h - 16} stroke="var(--line-2)" />
-          <circle cx={px(hover!)} cy={py(Number(hv[y]))} r="3" fill="var(--amber)" />
-          <text x={Math.min(px(hover!) + 6, W - 200)} y={14} fontSize="11" fill="var(--text)">
-            {String(hv[x]).slice(0, 10)} · {fmt(Number(hv[y]))}
-          </text>
-        </g>
-      )}
-      <text x={4} y={h - 3} fontSize="10" fill="var(--faint)">{String(data[0][x]).slice(0, 10)}</text>
-      <text x={W - 120} y={h - 3} fontSize="10" fill="var(--faint)">{String(data[data.length - 1][x]).slice(0, 10)}</text>
-    </svg>
-  );
+  return <PriceArea data={data} x={x} y={y} h={h + 30} fmt={fmt} range52={range52} />;
 }
 
 export function Star({ k, label, href }: { k: string; label: string; href: string }) {

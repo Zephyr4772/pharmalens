@@ -2,7 +2,10 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { csvUrl, day, get, inr, num, type Row } from "../lib/api";
-import { Bar, Empty, ErrorBox, Kpi, Loading, Pager, Panel, Tabs, Csv } from "../components/ui";
+import { Empty, ErrorBox, Kpi, Loading, Pager, Panel, Tabs, Csv } from "../components/ui";
+import { CalendarHeat } from "../components/charts/Calendar";
+import { Treemap } from "../components/charts/Treemap";
+import { Lollipop } from "../components/charts/Rank";
 import { NppaTable } from "../components/Depth";
 
 type Tab = "nsq" | "bans" | "docs" | "usfda" | "ja" | "ceiling" | "launch" | "nlem" | "shortage";
@@ -14,8 +17,6 @@ export default function Regulatory() {
   if (s.isLoading) return <Loading />;
   if (s.error) return <ErrorBox e={s.error} />;
   const sm = s.data.summary;
-  const maxM = Math.max(...s.data.by_month.map((m: Row) => m.nsq + m.spurious), 1);
-  const maxR = Math.max(...s.data.reasons.map((r: Row) => r.n), 1);
   return (
     <div className="stack">
       <div className="kpis">
@@ -29,19 +30,13 @@ export default function Regulatory() {
       </div>
       <div className="grid cols-3">
         <Panel title="NSQ / spurious batches by month" sub="CDSCO central + state labs" className="span-2">
-          <div className="hist">
-            {s.data.by_month.map((m: Row) => (
-              <div className="hist-col" key={m.alert_month} title={`${m.alert_month}: ${m.nsq} NSQ, ${m.spurious} spurious`}
-                onClick={() => setSp({ tab: "nsq", month: m.alert_month })} style={{ cursor: "pointer" }}>
-                <span className="hist-y">{m.nsq + m.spurious}</span>
-                <div className="hist-bar" style={{ height: `${((m.nsq + m.spurious) / maxM) * 100}px` }} />
-                <span className="hist-x">{m.alert_month.slice(2)}</span>
-              </div>
-            ))}
-          </div>
+          <CalendarHeat cells={s.data.by_month.map((m: Row) => ({ month: m.alert_month, value: m.nsq + m.spurious, extra: m.spurious }))}
+            valueLabel="batches" extraLabel="spurious" picked={sp.get("month") ?? undefined}
+            onPick={(month) => setSp({ tab: "nsq", month })} />
         </Panel>
-        <Panel title="Failure reasons">
-          {s.data.reasons.map((r: Row) => <Bar key={r.reason} label={r.reason} value={r.n} max={maxR} text={num(r.n)} tone="cyan" />)}
+        <Panel title="Failure reasons" sub="share of NSQ batches">
+          <Treemap height={236} fmt={(v) => `${num(v)} batches`}
+            items={s.data.reasons.map((r: Row) => ({ key: r.reason, label: r.reason, value: r.n, rest: r.reason === "Other" }))} />
         </Panel>
       </div>
       <Tabs<Tab> value={tab} onChange={(t) => setSp({ tab: t })} tabs={[
@@ -102,7 +97,9 @@ function NsqTab({ month, offenders }: { month?: string; offenders: Row[] }) {
         <Pager meta={r.data?.meta} page={page} setPage={setPage} />
       </Panel>
       <Panel title="Repeat offenders" sub="NSQ listings by marketer">
-        {offenders.map((o) => <Bar key={o.slug} label={o.name} to={`/co/${o.slug}`} value={o.n} max={offenders[0]?.n ?? 1} text={`${o.n} · ${o.latest}`} />)}
+        <Lollipop hotLabel="listed in the latest two monthly lists"
+          items={offenders.map((o) => ({ key: o.slug, label: o.name, to: `/co/${o.slug}`, value: o.n, hot: o.latest >= recentMonth(offenders),
+            tip: `${o.name}: ${o.n} NSQ listings, latest ${o.latest}` }))} />
       </Panel>
     </div>
   );
@@ -311,4 +308,13 @@ function ShortageTab() {
       </table>
     </Panel>
   );
+}
+
+// "YYYY-MM" one month before the newest listing among these marketers: listed since then = still active. Anchored to
+// the data, not today, because CDSCO's lists arrive weeks late.
+function recentMonth(rows: Row[]) {
+  const newest = rows.reduce((a, r) => (r.latest > a ? r.latest : a), "");
+  if (!newest) return "9999-99";
+  const d = new Date(Number(newest.slice(0, 4)), Number(newest.slice(5, 7)) - 2, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }

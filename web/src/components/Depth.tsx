@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { day, inr, num, type Row } from "../lib/api";
-import { Bar, Panel, Tabs } from "./ui";
+import { Panel, Tabs } from "./ui";
+import { FaersDots } from "./charts/Fin";
 
 const LABEL_TITLES: Record<string, string> = {
   boxed_warning: "Boxed warning", indications: "Indications", contraindications: "Contraindications", warnings: "Warnings & precautions",
@@ -17,7 +18,6 @@ export function Pharmacology({ e, compact = false }: { e: Row | null | undefined
   const label: Row = e.us_label ?? {};
   const meta: Row = e.us_label_meta ?? {};
   const faers: Row[] = e.faers_top ?? [];
-  const max = Math.max(...faers.map((f) => f.count), 1);
   const keys = Object.keys(LABEL_TITLES).filter((k) => label[k]);
   const open = sec ?? keys[0];
   return (
@@ -44,13 +44,10 @@ export function Pharmacology({ e, compact = false }: { e: Row | null | undefined
         sub={`US FAERS · ${e.faers_total ? `${num(e.faers_total)} reports listing a single-ingredient product` : "spontaneous reports"} · reports, not incidence; the drug may be concomitant, not the cause`}>
         {faers.length ? (
           <>
-            {faers.slice(0, compact ? 8 : 14).map((f) => (
-              <Bar key={f.term} label={<span title={f.prr != null ? `PRR ${f.prr}: reported ${f.prr}× as often as across all FAERS` : ""}>{f.term}</span>}
-                value={f.count} max={max} tone={f.signal ? "down" : ""}
-                text={`${num(f.count)}${f.prr != null ? ` · PRR ${f.prr}` : ""}${f.signal ? " ▲" : ""}`} />))}
+            <FaersDots rows={faers.slice(0, compact ? 8 : 14)} />
             {(e.faers_co ?? []).length > 0 && (
               <div className="faint" style={{ marginTop: 6 }}>Often co-reported: {e.faers_co.slice(0, 6).map((c: Row) => `${c.drug} ${(c.share * 100).toFixed(0)}%`).join(" · ")}</div>)}
-            <div className="faint" style={{ marginTop: 4 }}>▲ signal = PRR ≥ 2 with ≥ 3 reports (Evans screening rule)</div>
+            <div className="faint" style={{ marginTop: 4 }}><span style={{ color: "var(--down)" }}>●</span> signal = PRR ≥ 2 with ≥ 3 reports (Evans screening rule)</div>
           </>
         ) : <div className="empty">no FAERS reports for a single-ingredient US product</div>}
       </Panel>

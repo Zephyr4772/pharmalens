@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { csvUrl, day, get, num, type Row } from "../lib/api";
-import { Bar, ErrorBox, Kpi, Loading, Pager, Panel, Tabs, Csv } from "../components/ui";
+import { ErrorBox, Kpi, Loading, Pager, Panel, Tabs, Csv } from "../components/ui";
+import { Bullets, LolliColumns } from "../components/charts/Rank";
 
 type Tab = "sec" | "approvals" | "trials" | "brands";
 
@@ -23,9 +24,6 @@ export default function Pipeline() {
   if (s.isLoading) return <Loading />;
   if (s.error) return <ErrorBox e={s.error} />;
   const k = s.data.kpis;
-  const maxY = Math.max(...s.data.approvals_by_year.map((r: Row) => r.n), 1);
-  const maxS = Math.max(...s.data.sponsors.map((r: Row) => r.n), 1);
-  const maxF = Math.max(...s.data.sec_firms.map((r: Row) => r.n), 1);
   return (
     <div className="stack">
       <div className="kpis">
@@ -38,21 +36,17 @@ export default function Pipeline() {
       </div>
       <div className="grid cols-3">
         <Panel title="New drug approvals by year" sub="CDSCO New Drugs Division">
-          <div className="hist">
-            {s.data.approvals_by_year.map((r: Row) => (
-              <div className="hist-col" key={r.y} onClick={() => setSp({ tab: "approvals", year: String(r.y) })} style={{ cursor: "pointer" }}>
-                <span className="hist-y">{r.n}</span>
-                <div className="hist-bar" style={{ height: `${(r.n / maxY) * 100}px` }} />
-                <span className="hist-x">{String(r.y).slice(2)}</span>
-              </div>
-            ))}
-          </div>
+          <LolliColumns rollup="year" unit="approvals" height={320}
+            items={s.data.approvals_by_year.map((r: Row) => ({ key: String(r.y), label: String(r.y).slice(2), value: r.n }))}
+            onPick={(y) => setSp({ tab: "approvals", year: y })} />
         </Panel>
         <Panel title="Most active at SEC" sub="agenda items, last 12 months">
-          {s.data.sec_firms.map((f: Row) => <Bar key={f.firm} label={f.firm} to={f.slug ? `/g/${f.slug}` : undefined} value={f.n} max={maxF} text={`${f.n} · ${f.rec} rec`} />)}
+          <Bullets totalLabel="agenda items" partLabel="recommended"
+            items={s.data.sec_firms.map((f: Row) => ({ key: f.firm, label: f.firm, to: f.slug ? `/g/${f.slug}` : undefined, total: f.n, part: f.rec }))} />
         </Panel>
         <Panel title="Trial sponsors in India" sub="interventional, updated in last 3 years">
-          {s.data.sponsors.map((f: Row) => <Bar key={f.sponsor} label={f.sponsor} to={f.slug ? `/g/${f.slug}` : undefined} value={f.n} max={maxS} text={`${f.n} · ${f.active} active`} tone="cyan" />)}
+          <Bullets totalLabel="trials" partLabel="still active" color="#4db8ff"
+            items={s.data.sponsors.map((f: Row) => ({ key: f.sponsor, label: f.sponsor, to: f.slug ? `/g/${f.slug}` : undefined, total: f.n, part: f.active }))} />
         </Panel>
       </div>
       <Tabs<Tab> value={tab} onChange={(t) => setSp({ tab: t })} tabs={[

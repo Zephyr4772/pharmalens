@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { get, send, type Row } from "../lib/api";
 import { Empty, Loading } from "../components/ui";
-import { Legend, TimeChart } from "../components/TimeChart";
+import { TimeChart } from "../components/TimeChart";
 
 // Your dashboard: the TRENDS views you pinned, each as a live chart.
 function yearsAgo(y: number) { const d = new Date(); d.setFullYear(d.getFullYear() - y); return d.toISOString().slice(0, 10); }
@@ -25,8 +25,7 @@ function Card({ item, onRemove }: { item: Row; onRemove: () => void }) {
         <span className="panel-right"><Link to={`/trends?${item.params}`}>open ›</Link> <button onClick={onRemove} title="unpin">✕</button></span></div>
       <div className="panel-body">
         {q.isLoading ? <Loading /> : q.error ? <div className="err">⚠ {String((q.error as Error).message).slice(0, 120)}</div> : <>
-          <TimeChart series={q.data.series} kind={kind} unit={m?.unit} rollup={rollup} height={170} />
-          <Legend series={q.data.series} />
+          <TimeChart series={q.data.series} kind={kind} unit={m?.unit} rollup={rollup} height={170} accumulating={m?.roll === "sum"} />
         </>}
       </div>
     </section>

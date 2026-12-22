@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { get, post, send, type Row } from "../lib/api";
 import { Empty, ErrorBox, Loading, Panel } from "../components/ui";
-import { Legend, TimeChart, fmtNum, type Series } from "../components/TimeChart";
+import { TimeChart, fmtNum, type Series } from "../components/TimeChart";
 import { useMe } from "../state/me";
 
 // Any metric over any period: pick a metric, a breakdown (market, group, molecule...), up to five entities, a period and
@@ -162,9 +162,8 @@ export default function Trends() {
       <Panel title={m?.label ?? metric} sub={`${m?.unit ?? ""} · ${flow ? "total per " + rollup : m?.kind === "derived" ? "ratio per " + rollup : "level at end of each " + rollup}`
         + `${m?.kind === "snapshot" ? " · recorded daily since tracking began" : ""}`} right={<span className="faint">licence: {m?.licence}</span>}>
         {q.isLoading ? <Loading /> : q.error ? <ErrorBox e={q.error} /> : <>
-          <TimeChart series={series} kind={kind} unit={m?.unit} rollup={rollup} height={320}
+          <TimeChart series={series} kind={kind} unit={m?.unit} rollup={rollup} height={320} accumulating={flow}
             markers={(tl.data?.data ?? []).map((e: Row) => ({ d: e.d, severity: e.severity, title: `${e.title} · ${e.detail ?? ""}` }))} />
-          <Legend series={series} />
           {m?.note && <div className="faint" style={{ marginTop: 4 }}>{m.note}</div>}
           {q.data?.metric?.sources && <div className="faint" style={{ marginTop: 2 }}>
             Source: {q.data.metric.sources.join("; ")}{q.data.metric.through ? ` · data through ${q.data.metric.through}` : ""}</div>}

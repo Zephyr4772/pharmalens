@@ -9,6 +9,7 @@ import { Outcome } from "./Pipeline";
 import { Flags } from "./Companies";
 import { Plants, SkuNsq } from "../components/Linked";
 import { Debarments, Filings, Licences, Tenders, UsPortfolio } from "../components/Depth";
+import { FinPanels } from "../components/charts/Fin";
 
 type Tab = "overview" | "fin" | "risk" | "pipe" | "port";
 const yoy = (n: number | null | undefined) => <span className={n == null ? "faint" : n >= 0 ? "pos" : "neg"}>{signed(n, 0)}</span>;
@@ -96,8 +97,8 @@ function Financials({ v, loading }: { v: Row; loading: boolean }) {
   return (
     <>
       <div className="grid cols-3">
-        <Panel title="Revenue and margins" sub="consolidated, ₹ crore · bars: revenue · lines: EBITDA and net margin" className="span-2">
-          <FinChart rows={[...q].reverse()} />
+        <Panel title="Revenue and margins" sub="consolidated, ₹ crore · revenue on top, margins below on the same quarters" className="span-2">
+          <FinPanels rows={[...q].reverse()} cr={cr} />
         </Panel>
         <Panel title="Against listed peers" sub={`rank among listed Indian pharma groups`}>
           <table className="tt"><tbody>{(v.peers ?? []).map((p: Row) => {
@@ -145,38 +146,6 @@ function Financials({ v, loading }: { v: Row; loading: boolean }) {
         </Panel>
       )}
     </>
-  );
-}
-
-// Revenue bars with EBITDA and net margin lines (right axis, %).
-function FinChart({ rows }: { rows: Row[] }) {
-  const W = 760, H = 220, L = 52, R = 40, T = 10, B = 24;
-  const maxRev = Math.max(...rows.map((r) => r.revenue ?? 0), 1);
-  const ms = rows.flatMap((r) => [r.margin, r.ebitda_margin]).filter((x) => x != null) as number[];
-  const mMin = Math.min(0, ...ms), mMax = Math.max(10, ...ms);
-  const bw = (W - L - R) / rows.length;
-  const y = (v: number) => T + (H - T - B) * (1 - v / maxRev);
-  const ym = (v: number) => T + (H - T - B) * (1 - (v - mMin) / (mMax - mMin));
-  const cx = (i: number) => L + bw * i + bw / 2;
-  const line = (k: string) => rows.map((r, i) => (r[k] == null ? null : `${cx(i)},${ym(r[k])}`)).filter(Boolean).join(" ");
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto" }}>
-      {[0, 0.5, 1].map((f) => <g key={f}>
-        <line x1={L} x2={W - R} y1={y(maxRev * f)} y2={y(maxRev * f)} stroke="var(--line-2)" strokeDasharray="2 3" />
-        <text x={L - 6} y={y(maxRev * f) + 3} fontSize="10" textAnchor="end" fill="var(--faint)">{cr(maxRev * f)}</text>
-      </g>)}
-      {rows.map((r, i) => <g key={r.period_end}>
-        <rect x={cx(i) - bw * 0.32} width={bw * 0.64} y={y(r.revenue ?? 0)} height={H - B - y(r.revenue ?? 0)} fill="var(--amber)" opacity={0.75}>
-          <title>{`${r.label}: revenue ₹${cr(r.revenue)} cr, net margin ${pct(r.margin)}, EBITDA margin ${pct(r.ebitda_margin)}`}</title>
-        </rect>
-        <text x={cx(i)} y={H - 8} fontSize="10" textAnchor="middle" fill="var(--faint)">{r.label.replace(" FY", "·")}</text>
-      </g>)}
-      <polyline points={line("ebitda_margin")} fill="none" stroke="var(--info)" strokeWidth={1.8} />
-      <polyline points={line("margin")} fill="none" stroke="var(--up)" strokeWidth={1.8} />
-      {[mMin, mMax].map((v) => <text key={v} x={W - R + 6} y={ym(v) + 3} fontSize="10" fill="var(--faint)">{v.toFixed(0)}%</text>)}
-      <text x={W - R - 4} y={T + 10} fontSize="10" textAnchor="end" fill="var(--info)">EBITDA %</text>
-      <text x={W - R - 4} y={T + 22} fontSize="10" textAnchor="end" fill="var(--up)">net %</text>
-    </svg>
   );
 }
 
@@ -289,12 +258,20 @@ function PriceHistory({ rows }: { rows: Row[] }) {
     const step = Math.max(1, Math.ceil(sel.length / 800));
     return sel.filter((_, i) => i % step === 0 || i === sel.length - 1);
   }, [rows, range]);
+  // 52-week closing range from the full daily rows, so it doesn't shift when a long range is thinned
+  const range52 = useMemo<[number, number] | undefined>(() => {
+    const lastD = rows[rows.length - 1]?.d;
+    if (!lastD) return undefined;
+    const cut = new Date(Date.parse(lastD) - 365 * 864e5).toISOString().slice(0, 10);
+    const c = rows.filter((r) => r.d >= cut && r.close != null).map((r) => Number(r.close));
+    return c.length ? [Math.min(...c), Math.max(...c)] : undefined;
+  }, [rows]);
   const first = data[0]?.close, last = data[data.length - 1]?.close;
   const chg = first && last ? ((last / first - 1) * 100).toFixed(0) : null;
   return (
     <Panel title="Share price" sub={`daily close (NSE) · since ${rows[0].d}${chg ? ` · ${Number(chg) >= 0 ? "+" : ""}${chg}% over range` : ""}`}
       right={<Tabs value={range} onChange={setRange} tabs={RANGES.map(([k, l]) => [k, l] as [string, string])} />}>
-      <LineChart data={data} x="d" y="close" fmt={(v) => `₹${v.toFixed(0)}`} />
+      <LineChart data={data} x="d" y="close" fmt={(v) => `₹${v.toFixed(0)}`} range52={range52} />
     </Panel>
   );
 }
