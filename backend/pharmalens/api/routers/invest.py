@@ -253,6 +253,15 @@ def today(request: Request):
         r["watched"] = r.pop("id") in wp
     reported = [c for c in comp.values() if c["filed_at"] and (datetime.now() - datetime.fromisoformat(str(c["filed_at"]))).days <= 10]
     reported.sort(key=lambda c: str(c["filed_at"]), reverse=True)
+    # Between results seasons both windows are empty for weeks (quarterly results land in a ~6-week burst after each
+    # quarter): fall back to the latest filing round and the next announced meetings, so the panels still say something.
+    latest_round = [] if reported else sorted((c for c in comp.values() if c["filed_at"]), key=lambda c: str(c["filed_at"]), reverse=True)
+    upcoming = [] if week else db.rows(cur, """SELECT r.meeting_date, pa.name, pa.slug, pa.ticker, pa.id FROM results_calendar r
+                           JOIN parents pa ON pa.id = r.parent_id
+                           WHERE r.meeting_date > current_date + INTERVAL 7 DAY AND regexp_matches(lower(r.description), 'result')
+                           GROUP BY ALL ORDER BY r.meeting_date, pa.name LIMIT 8""")
+    for r in upcoming:
+        r["watched"] = r.pop("id") in wp
 
     quotes = db.rows(cur, """SELECT q.ticker, q.name, q.price, q.change_pct, pa.slug, pa.name AS group_name FROM quotes q
                              LEFT JOIN parents pa ON pa.ticker || '.NS' = q.ticker WHERE q.price IS NOT NULL""")
@@ -266,6 +275,9 @@ def today(request: Request):
         "results_week": cleanrows(week),
         "reported": [{k: c[k] for k in ("slug", "name", "ticker", "quarter", "revenue", "net_profit", "margin", "rev_yoy", "profit_yoy", "filed_at", "change_pct")}
                      for c in reported[:12]],
+        "reported_last_round": [{k: c[k] for k in ("slug", "name", "ticker", "quarter", "revenue", "net_profit", "margin", "rev_yoy", "profit_yoy", "filed_at", "change_pct")}
+                                for c in latest_round[:12]],
+        "results_upcoming": cleanrows(upcoming),
         "market": {"indexes": cleanrows(idx), "gainers": cleanrows(eq[::-1][:5]), "losers": cleanrows(eq[:5]),
                    "breadth": [sum(1 for q in eq if q["change_pct"] > 0), sum(1 for q in eq if q["change_pct"] < 0)],
                    "asof": asof},

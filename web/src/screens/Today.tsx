@@ -77,7 +77,17 @@ export default function Today() {
                 <Link key={r.slug} to={`/g/${r.slug}`} className={`chip ${r.watched ? "chip-on" : ""}`}>{r.name}</Link>
               ))}</div>
             </div>
-          )) : <Empty>no results meetings announced for the next 7 days</Empty>}
+          )) : (t.results_upcoming ?? []).length ? (
+            <>
+              <div className="faint" style={{ marginBottom: 6 }}>No results meetings in the next 7 days. Next announced:</div>
+              <table className="tt"><tbody>{t.results_upcoming.map((r: Row) => (
+                <tr key={r.slug + r.meeting_date} onClick={() => nav(`/g/${r.slug}`)}>
+                  <td className="amb" style={{ whiteSpace: "nowrap" }}>{new Date(r.meeting_date).toLocaleDateString("en-IN", { weekday: "short", day: "2-digit", month: "short" })}</td>
+                  <td className={r.watched ? "amb" : ""}>{r.name}</td>
+                </tr>
+              ))}</tbody></table>
+            </>
+          ) : <Empty>no results meetings announced yet</Empty>}
         </Panel>
       </div>
 
@@ -95,20 +105,28 @@ export default function Today() {
           ))}
         </Panel>
         <Panel title="Just reported" sub="consolidated, latest quarter, ₹ cr" className="tall">
-          {t.reported.length ? (
-            <table className="tt">
-              <thead><tr><th>Group</th><th className="num">Revenue</th><th className="num">YoY</th><th className="num">Profit YoY</th><th className="num">Margin</th></tr></thead>
-              <tbody>{t.reported.map((r: Row) => (
-                <tr key={r.slug} onClick={() => nav(`/g/${r.slug}`)} title={`${r.quarter}, filed ${day(r.filed_at)}`}>
-                  <td>{r.name}</td>
-                  <td className="num">{r.revenue?.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</td>
-                  <td className="num">{yoy(r.rev_yoy)}</td>
-                  <td className="num">{(r.net_profit ?? 0) < 0 ? <span className="neg">loss</span> : yoy(r.profit_yoy)}</td>
-                  <td className="num">{pct(r.margin)}</td>
-                </tr>
-              ))}</tbody>
-            </table>
-          ) : <Empty>no results filed in the last 10 days</Empty>}
+          {(() => {
+            const fresh = t.reported.length > 0;
+            const rows: Row[] = fresh ? t.reported : (t.reported_last_round ?? []);
+            if (!rows.length) return <Empty>no results filed in the last 10 days</Empty>;
+            const dates = rows.map((r) => String(r.filed_at).slice(0, 10)).sort();
+            return <>
+              {!fresh && <div className="faint" style={{ marginBottom: 6 }}>
+                Nothing filed in the last 10 days (between results seasons). Latest round, filed {day(dates[0])} to {day(dates[dates.length - 1])}:</div>}
+              <table className="tt">
+                <thead><tr><th>Group</th><th className="num">Revenue</th><th className="num">YoY</th><th className="num">Profit YoY</th><th className="num">Margin</th></tr></thead>
+                <tbody>{rows.map((r: Row) => (
+                  <tr key={r.slug} onClick={() => nav(`/g/${r.slug}`)} title={`${r.quarter}, filed ${day(r.filed_at)}`}>
+                    <td>{r.name}</td>
+                    <td className="num">{r.revenue?.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</td>
+                    <td className="num">{yoy(r.rev_yoy)}</td>
+                    <td className="num">{(r.net_profit ?? 0) < 0 ? <span className="neg">loss</span> : yoy(r.profit_yoy)}</td>
+                    <td className="num">{pct(r.margin)}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </>;
+          })()}
         </Panel>
       </div>
 

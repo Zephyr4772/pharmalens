@@ -259,3 +259,7 @@ sources match it; only then retire it.** It was never the backbone: catalog pric
   `range52` so the 52-week band comes from full daily closes, not the thinned range.
 - **Palette:** the existing neon `PALETTE` fails the dataviz lightness band on the dark panel and pink/green sit at
   ΔE 6.5 for deuteranopes; kept because it is the terminal's identity, with direct labels as the secondary encoding.
+- **VS** is a heatmap (diverging tint between worst and best of the groups shown, where `better` is set) with a
+  scorecard per group; **CLIFF** has a month-stacked expiry timeline (`charts/Swarm.tsx`, click a month to filter).
+- **TODAY between results seasons:** `/invest/today` adds `reported_last_round` (when nothing was filed in 10 days)
+  and `results_upcoming` (next announced meetings beyond 7 days), so the two panels aren't blank for weeks.
